@@ -207,3 +207,7 @@ footer a { color: var(--muted); }
   .codebox { max-height: 60vh; }
 }
 .upl{cursor:pointer;white-space:nowrap}
+
+.ad-slot { margin: 14px 0; border: 1px dashed var(--line, #2a2f45); border-radius: 12px; padding: 10px 12px; text-align: center; color: var(--faint, #7c84a6); font-size: 12px; background: rgba(255,255,255,.02); }
+.ad-slot span { display: block; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; opacity: .7; margin-bottom: 6px; }
+.ad-slot div { min-height: 60px; display: flex; align-items: center; justify-content: center; }

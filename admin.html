@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Admin | Kode</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,500;0,700;0,800;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<style>
+.tabs{display:flex;gap:8px;margin:18px 0 0}
+.tab{background:var(--panel);border:1px solid var(--border);color:var(--muted);border-radius:999px;padding:7px 15px;font-family:var(--mono);font-size:12.5px;cursor:pointer}
+.tab.on{color:#07090d;background:linear-gradient(135deg,var(--accent1),var(--accent2));border-color:transparent;font-weight:700}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.stat{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:12px 14px}
+.stat b{display:block;font-size:22px}.stat span{font-size:11px;color:var(--faint);text-transform:uppercase;letter-spacing:1px}
+.tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+.tbl th{text-align:left;color:var(--faint);font-weight:500;font-size:11px;text-transform:uppercase;letter-spacing:1px;padding:8px 8px;border-bottom:1px solid var(--border)}
+.tbl td{padding:9px 8px;border-bottom:1px solid var(--border);vertical-align:middle;white-space:nowrap}
+.tbl td.n{max-width:220px;overflow:hidden;text-overflow:ellipsis}
+.tbl a{color:var(--text);text-decoration:none}.tbl a:hover{color:#8be9ff}
+.scroll{overflow-x:auto}
+.pill{display:inline-block;border-radius:999px;padding:1px 8px;font-size:11px;border:1px solid var(--border);color:var(--muted)}
+.pill.warn{color:#fbbf24;border-color:rgba(251,191,36,.4)}
+.pill.bad{color:var(--danger);border-color:rgba(255,107,107,.4)}
+.rep-item{padding:12px 0;border-bottom:1px solid var(--border);font-size:13px}
+.rep-item:last-child{border:none}
+.rep-item .why{color:var(--text);margin:4px 0 8px;white-space:pre-wrap;word-break:break-word}
+.rep-item .m{color:var(--faint);font-size:11.5px}
+</style>
+</head>
+<body>
+<div class="glow"></div>
+<div class="wrap">
+  <nav>
+    <a class="logo" href="./">
+      <span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6l-5 6 5 6M16 6l5 6-5 6"/></svg></span>
+      Kode admin
+    </a>
+    <div class="links"><span id="who" style="color:var(--faint);font-size:12px"></span><a href="#" id="outBtn" class="hidden">sign out</a></div>
+  </nav>
+
+  <div class="card" id="signin" style="margin-top:34px;text-align:center;padding:34px 18px">
+    <h2 style="margin-bottom:8px">Admin sign in</h2>
+    <div style="color:var(--muted);font-size:13px;margin-bottom:18px">Only the site owner's Google account can open this panel.</div>
+    <button class="btn btn-primary" id="inBtn">Sign in with Google</button>
+    <div class="status" id="sMsg" style="margin-top:12px"></div>
+  </div>
+
+  <div id="panel" class="hidden">
+    <div class="card"><div class="stats" id="stats"></div></div>
+    <div class="tabs">
+      <button class="tab on" data-t="pastes">Pastes</button>
+      <button class="tab" data-t="reports">Reports <span id="repCount"></span></button>
+      <button class="tab" data-t="ai">AI</button>
+    </div>
+    <div class="card" id="t-pastes"><div class="scroll"><table class="tbl"><thead><tr><th>Name</th><th>Lang</th><th>Size</th><th>Views</th><th>Created</th><th>Expiry</th><th>Reports</th><th></th></tr></thead><tbody id="pBody"></tbody></table></div><div class="empty" id="pEmpty"></div></div>
+    <div class="card hidden" id="t-reports"><div id="rBody"></div><div class="empty" id="rEmpty"></div></div>
+    <div class="card hidden" id="t-ai">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+        <select id="aiMode" class="toolbar-sel" style="background:#0f1220;color:inherit;border:1px solid #2a2f45;border-radius:10px;padding:8px 10px"><option value="explain">Explain code</option><option value="fix">Fix code</option><option value="generate">Generate code</option></select>
+        <select id="aiPaste" style="background:#0f1220;color:inherit;border:1px solid #2a2f45;border-radius:10px;padding:8px 10px;max-width:240px"><option value="">Use text below</option></select>
+        <button class="btn btn-primary" id="aiGo">Run</button>
+        <span class="status" id="aiMsg" style="align-self:center"></span>
+      </div>
+      <textarea class="code" id="aiIn" style="min-height:140px;width:100%;box-sizing:border-box" placeholder="Paste code here, or pick a paste above. For Generate, describe what you want."></textarea>
+      <pre id="aiOut" style="white-space:pre-wrap;word-break:break-word;margin:12px 0 0;padding:12px;border:1px solid #2a2f45;border-radius:12px;min-height:60px;font:13px/1.55 'JetBrains Mono',monospace"></pre>
+    </div>
+  </div>
+  <footer>Kode admin · <a href="./">back to site</a></footer>
+</div>
+
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { getFirestore, collection, collectionGroup, query, orderBy, limit, getDocs, deleteDoc, doc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { firebaseConfig, RAW_API } from './common.js';
+
+const ADMIN_EMAIL = 'karimhassan.books@gmail.com';
+// separate named app so signing in here never replaces the anonymous identity the paste pages use
+const app = initializeApp(firebaseConfig, 'admin');
+const auth = getAuth(app), db = getFirestore(app);
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const BASE = location.pathname.replace(/[^/]*$/, '');
+const fmtDate = ms => { const d = new Date(ms); return d.toLocaleDateString('en-GB',{day:'numeric',month:'short'}) + ' ' + d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}); };
+const fmtSize = n => n < 1024 ? n + ' B' : n < 1048576 ? (n/1024).toFixed(1) + ' KB' : (n/1048576).toFixed(2) + ' MB';
+
+$('inBtn').onclick = async () => {
+  $('sMsg').textContent = ''; $('sMsg').className = 'status';
+  try { await signInWithPopup(auth, new GoogleAuthProvider()); }
+  catch (e) { $('sMsg').textContent = 'Sign in failed: ' + (e.code || e.message); $('sMsg').className = 'status err'; }
+};
+$('outBtn').onclick = e => { e.preventDefault(); signOut(auth); };
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
+  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t));
+  $('t-pastes').classList.toggle('hidden', t.dataset.t !== 'pastes');
+  $('t-reports').classList.toggle('hidden', t.dataset.t !== 'reports');
+  $('t-ai').classList.toggle('hidden', t.dataset.t !== 'ai');
+});
+
+onAuthStateChanged(auth, async u => {
+  if (!u) { $('signin').classList.remove('hidden'); $('panel').classList.add('hidden'); $('outBtn').classList.add('hidden'); $('who').textContent = ''; return; }
+  if (u.email !== ADMIN_EMAIL || !u.emailVerified) {
+    await signOut(auth);
+    $('sMsg').textContent = 'That account is not allowed here.'; $('sMsg').className = 'status err'; return;
+  }
+  $('signin').classList.add('hidden'); $('panel').classList.remove('hidden'); $('outBtn').classList.remove('hidden'); $('who').textContent = u.email;
+  loadAll();
+});
+
+$('aiPaste').onchange = () => { const p = pastes.find(x => x.id === $('aiPaste').value); if (p) $('aiIn').value = p.enc ? '(locked paste, cannot read)' : (p.content || ''); };
+$('aiGo').onclick = async () => {
+  const u = auth.currentUser; if (!u) return;
+  $('aiGo').disabled = true; $('aiMsg').className = 'status'; $('aiMsg').textContent = 'Thinking...'; $('aiOut').textContent = '';
+  try {
+    const idToken = await u.getIdToken();
+    const r = await fetch(RAW_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'ai', idToken, mode: $('aiMode').value, input: $('aiIn').value }) });
+    const j = await r.json();
+    if (j.error) { $('aiMsg').textContent = j.error; $('aiMsg').className = 'status err'; }
+    else { $('aiOut').textContent = j.output; $('aiMsg').textContent = 'via ' + j.provider; }
+  } catch (e) { $('aiMsg').textContent = 'Request failed'; $('aiMsg').className = 'status err'; }
+  $('aiGo').disabled = false;
+};
+
+let pastes = [], reports = [];
+async function loadAll() {
+  try {
+    const [ps, rs] = await Promise.all([
+      getDocs(query(collection(db, 'pastes'), orderBy('created', 'desc'), limit(300))),
+      getDocs(collectionGroup(db, 'reports'))
+    ]);
+    pastes = ps.docs.map(d => ({ id: d.id, ...d.data() }));
+    reports = rs.docs.map(d => ({ rid: d.id, pid: d.ref.parent.parent.id, ...d.data() })).sort((a, b) => b.created - a.created);
+    $('aiPaste').innerHTML = '<option value="">Use text below</option>' + pastes.filter(p => !p.enc).slice(0, 50).map(p => '<option value="' + p.id + '">' + esc(p.name || p.id) + '</option>').join('');
+    render();
+  } catch (e) { console.error(e); $('pEmpty').textContent = 'Could not load: ' + (e.code || e.message); }
+}
+
+async function delPaste(id, name) {
+  if (!confirm('Delete "' + name + '" and its reports forever?')) return;
+  try {
+    for (const r of reports.filter(r => r.pid === id)) await deleteDoc(doc(db, 'pastes', id, 'reports', r.rid));
+    await deleteDoc(doc(db, 'pastes', id));
+    await loadAll();
+  } catch (e) { alert('Delete failed: ' + (e.code || e.message)); }
+}
+async function delReport(pid, rid) {
+  try { await deleteDoc(doc(db, 'pastes', pid, 'reports', rid)); await loadAll(); } catch (e) { alert('Failed: ' + (e.code || e.message)); }
+}
+
+function render() {
+  const now = Date.now();
+  const cnt = {}; reports.forEach(r => cnt[r.pid] = (cnt[r.pid] || 0) + 1);
+  const live = pastes.filter(p => !p.expires || p.expires > now);
+  const stat = [[pastes.length, 'pastes'], [live.length, 'live'], [pastes.length - live.length, 'expired'], [pastes.filter(p => p.enc).length, 'locked'], [pastes.reduce((a, p) => a + (p.views || 0), 0), 'views'], [reports.length, 'reports']];
+  $('stats').innerHTML = stat.map(([n, l]) => '<div class="stat"><b>' + n + '</b><span>' + l + '</span></div>').join('');
+  $('repCount').textContent = reports.length ? '(' + reports.length + ')' : '';
+
+  const body = $('pBody'); body.innerHTML = '';
+  $('pEmpty').textContent = pastes.length ? '' : 'No pastes yet.';
+  for (const p of pastes) {
+    const exp = !p.expires ? 'never' : p.expires <= now ? '<span class="pill bad">expired</span>' : fmtDate(p.expires);
+    const tr = document.createElement('tr');
+    tr.innerHTML = '<td class="n"><a target="_blank" rel="noopener" href="' + BASE + 's/' + p.id + '">' + esc(p.name || 'untitled') + '</a>' + (p.enc ? ' <span class="pill">locked</span>' : '') + '</td><td>' + esc(p.language || '') + '</td><td>' + fmtSize(p.size || 0) + '</td><td>' + (p.views || 0) + '</td><td>' + fmtDate(p.created || 0) + '</td><td>' + exp + '</td><td>' + (cnt[p.id] ? '<span class="pill warn">' + cnt[p.id] + '</span>' : '0') + '</td><td></td>';
+    const b = document.createElement('button'); b.className = 'mini-btn del'; b.textContent = 'delete'; b.onclick = () => delPaste(p.id, p.name || p.id);
+    tr.lastChild.appendChild(b); body.appendChild(tr);
+  }
+
+  const rb = $('rBody'); rb.innerHTML = '';
+  $('rEmpty').textContent = reports.length ? '' : 'No reports. Nothing to review.';
+  for (const r of reports) {
+    const p = pastes.find(x => x.id === r.pid);
+    const d = document.createElement('div'); d.className = 'rep-item';
+    d.innerHTML = '<div class="m">' + fmtDate(r.created || 0) + ' · paste <a style="color:#8be9ff" target="_blank" rel="noopener" href="' + BASE + 's/' + r.pid + '">' + esc(p ? p.name : r.pid) + '</a></div><div class="why">' + esc(r.reason || '(no reason given)') + '</div>';
+    const a = document.createElement('button'); a.className = 'mini-btn'; a.textContent = 'dismiss report'; a.onclick = () => delReport(r.pid, r.rid);
+    const b = document.createElement('button'); b.className = 'mini-btn del'; b.style.marginLeft = '8px'; b.textContent = 'delete paste'; b.onclick = () => delPaste(r.pid, p ? p.name : r.pid);
+    d.appendChild(a); d.appendChild(b); rb.appendChild(d);
+  }
+}
+</script>
+</body>
+</html>

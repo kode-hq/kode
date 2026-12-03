@@ -8,8 +8,22 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,500;0,700;0,800;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github-dark.min.css">
-<link rel="stylesheet" href="/linkbox/style.css">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%237c6cff'/%3E%3Cpath d='M13 11l-5 5 5 5M19 11l5 5-5 5' stroke='%2307090d' stroke-width='2.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/kode/style.css">
+<link rel="icon" type="image/svg+xml" href="/kode/icon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="/kode/favicon-32.png">
+<link rel="apple-touch-icon" href="/kode/apple-touch-icon.png">
+<meta name="theme-color" content="#07090d">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Kode">
+<meta property="og:title" content="Kode paste">
+<meta property="og:description" content="A code paste shared with Kode. Open the link to read it.">
+<meta property="og:image" content="https://kode-hq.github.io/kode/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Kode paste">
+<meta name="twitter:description" content="A code paste shared with Kode. Open the link to read it.">
+<meta name="twitter:image" content="https://kode-hq.github.io/kode/og.png">
 <script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js"></script>
 </head>
 <body>
@@ -20,11 +34,11 @@
 
 <div class="wrap" id="viewWrap">
   <nav>
-    <a class="logo" href="/linkbox/">
+    <a class="logo" href="/kode/">
       <span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6l-5 6 5 6M16 6l5 6-5 6"/></svg></span>
       Kode
     </a>
-    <div class="links"><a href="/linkbox/">+ new paste</a></div>
+    <div class="links"><a href="/kode/tools.html">tools</a><a href="/kode/">+ new paste</a></div>
   </nav>
 
   <div class="card" style="margin-top:34px">
@@ -32,8 +46,18 @@
 
     <div id="notFound" class="hidden" style="text-align:center;padding:26px 0">
       <div style="font-size:30px;font-weight:800;margin-bottom:8px">404</div>
-      <div style="color:var(--muted);font-size:13px;margin-bottom:18px">This paste doesn't exist or was deleted.</div>
-      <a class="btn btn-primary" href="/linkbox/">Create a new paste</a>
+      <div style="color:var(--muted);font-size:13px;margin-bottom:18px">This paste doesn't exist, was deleted, or has expired.</div>
+      <a class="btn btn-primary" href="/kode/">Create a new paste</a>
+    </div>
+
+    <div id="lockBox" class="hidden">
+      <div class="fname" style="font-size:17px;font-weight:700;margin-bottom:6px" id="lockName"></div>
+      <div style="color:var(--muted);font-size:13px;margin-bottom:14px">This paste is password protected. The text is decrypted in your browser.</div>
+      <div class="linkrow">
+        <input type="password" id="lockPw" placeholder="password" autocomplete="off" style="color:var(--text)">
+        <button class="btn btn-primary" id="lockBtn">Unlock</button>
+      </div>
+      <div class="status" id="lockStatus" style="margin-top:8px"></div>
     </div>
 
     <div id="pasteView" class="hidden">
@@ -55,6 +79,7 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16"/></svg>
             Download
           </button>
+          <a class="btn btn-ghost hidden" id="editBtn">Edit</a>
           <button class="btn btn-ghost btn-danger" id="reportBtn" title="Report this paste">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V4s1.5-1.5 5-1.5 4 2 7 2 4-1.5 4-1.5v11s-1.5 1.5-4 1.5-3.5-2-7-2-5 1.5-5 1.5"/></svg>
             Report
@@ -67,7 +92,8 @@
       </div>
     </div>
   </div>
-  <footer id="viewFooter">Kode · public code sharing · <a href="/linkbox/">create your own</a></footer>
+  <div data-ad-slot="view"></div>
+  <footer id="viewFooter">Kode · public code sharing · <a href="/kode/">create your own</a></footer>
 </div>
 
 <div class="modal-bg hidden" id="reportModal">
@@ -83,11 +109,11 @@
 </div>
 
 <script type="module">
-import { db, doc, getDoc, addDoc, collection, escapeHtml, fmtDate, fmtSize, rawUrl, copyText } from '/linkbox/common.js';
+import { db, doc, getDoc, updateDoc, increment, addDoc, collection, currentUser, decryptText, escapeHtml, fmtDate, fmtSize, fmtLeft, rawUrl, copyText, initAds } from '/kode/common.js';
 
 const $ = id => document.getElementById(id);
 
-// Parse /linkbox/s/<id> or /linkbox/s/<id>/raw (also supports ?id= fallback)
+// Parse /kode/s/<id> or /kode/s/<id>/raw (also supports ?id= fallback)
 let pasteId = null, rawMode = false;
 const m = location.pathname.replace(/\/+$/, '').match(/\/s\/([A-Za-z0-9]{4,32})(\/raw)?$/);
 if (m) { pasteId = m[1]; rawMode = !!m[2]; }
@@ -97,41 +123,76 @@ if (!pasteId) {
 }
 
 if (!pasteId) {
-  location.replace('/linkbox/');
+  location.replace('/kode/');
 } else {
   load(pasteId, rawMode);
+}
+
+function notFound() {
+  $('loadingState').classList.add('hidden');
+  $('notFound').classList.remove('hidden');
+  document.title = 'not found · Kode';
 }
 
 async function load(id, raw) {
   let snap;
   try {
-    snap = await getDoc(doc(db, 'pastes', id));
+    snap = await getDoc(doc(db, 'pastes', id));   // expired pastes are refused by the database rules
   } catch (e) { console.error(e); snap = null; }
-  if (!snap || !snap.exists()) {
-    $('loadingState').classList.add('hidden');
-    $('notFound').classList.remove('hidden');
-    document.title = 'not found · Kode';
-    return;
-  }
+  if (!snap || !snap.exists()) { notFound(); return; }
   const p = snap.data();
+  if (p.expires && p.expires <= Date.now()) { notFound(); return; }
 
   if (raw) {
-    // raw mode: strip chrome, show exact text
     $('viewWrap').classList.add('hidden');
     document.querySelector('.glow').classList.add('hidden');
     const pre = $('rawPre');
     pre.classList.remove('hidden');
-    pre.textContent = p.content;
+    pre.textContent = p.enc ? 'This paste is password protected. Open the view page to unlock it.' : p.content;
     document.title = (p.name || 'paste') + ' · raw';
     return;
   }
 
-  // view mode
+  // count one view per browser tab session
+  let views = p.views || 0;
+  const vk = 'kv_' + id;
+  if (!sessionStorage.getItem(vk)) {
+    sessionStorage.setItem(vk, '1');
+    views += 1;
+    updateDoc(doc(db, 'pastes', id), { views: increment(1) }).catch(() => {});
+  }
+
+  $('loadingState').classList.add('hidden');
   document.title = (p.name || 'paste') + ' · Kode';
+
+  if (p.enc) {
+    $('lockName').textContent = p.name || 'untitled';
+    $('lockBox').classList.remove('hidden');
+    const go = async () => {
+      $('lockStatus').textContent = 'Unlocking…'; $('lockStatus').className = 'status';
+      try {
+        const text = await decryptText(p.content, p.crypt, $('lockPw').value);
+        $('lockBox').classList.add('hidden');
+        render(id, { ...p, content: text }, views);
+      } catch (e) { $('lockStatus').textContent = 'Wrong password'; $('lockStatus').className = 'status err'; }
+    };
+    $('lockBtn').addEventListener('click', go);
+    $('lockPw').addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+    $('lockPw').focus();
+    return;
+  }
+  render(id, p, views);
+}
+
+function render(id, p, views) {
   $('fname').textContent = p.name || 'untitled';
   $('langBadge').textContent = p.language || 'plaintext';
-  $('metaLine').textContent = fmtSize(p.size || 0) + ' · ' + fmtDate(p.created || Date.now());
-  $('rawBtn').href = rawUrl(id);
+  const bits = [fmtSize(p.size || 0), fmtDate(p.created || Date.now()), views + (views === 1 ? ' view' : ' views')];
+  if (p.expires) bits.push(fmtLeft(p.expires));
+  if (p.enc) bits.push('locked');
+  if (p.edited) bits.push('edited');
+  $('metaLine').textContent = bits.join(' · ');
+  if (p.enc) $('rawBtn').classList.add('hidden'); else $('rawBtn').href = rawUrl(id);
 
   const codeEl = $('codeEl');
   const lang = (p.language || 'plaintext');
@@ -148,8 +209,12 @@ async function load(id, raw) {
   for (let i = 1; i <= lines; i++) g += i + '\n';
   $('vgutter').textContent = g;
 
-  $('loadingState').classList.add('hidden');
   $('pasteView').classList.remove('hidden');
+
+  // edit button, only on the device that created it
+  currentUser().then(u => {
+    if (u && u.uid === p.ownerUid) { $('editBtn').href = '/kode/?edit=' + id; $('editBtn').classList.remove('hidden'); }
+  });
 
   $('copyBtn').addEventListener('click', e => copyText(p.content, e.currentTarget));
   $('dlBtn').addEventListener('click', () => {
@@ -178,6 +243,7 @@ async function load(id, raw) {
     }
   });
 }
+initAds();
 </script>
 </body>
 </html>
