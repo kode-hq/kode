@@ -1,6 +1,6 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, signInAnonymously, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { getFirestore, doc, getDoc, setDoc, updateDoc, increment, deleteDoc, addDoc, collection, getDocs, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { getFirestore, doc, getDoc, setDoc, updateDoc, increment, deleteDoc, addDoc, collection, getDocs, serverTimestamp, query, where, orderBy, limit } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 export const firebaseConfig = {
   apiKey: "AIzaSyBVqLK-zM4jpqgUsYUULTXmJswevtRbZZE",
@@ -29,7 +29,7 @@ export function currentUser() {
   return new Promise(res => { const un = onAuthStateChanged(auth, u => { un(); res(u); }); });
 }
 
-export { doc, getDoc, setDoc, updateDoc, increment, deleteDoc, addDoc, collection, getDocs, serverTimestamp };
+export { doc, getDoc, setDoc, updateDoc, increment, deleteDoc, addDoc, collection, getDocs, serverTimestamp, query, where, orderBy, limit };
 
 // ---- expiry ----
 export const EXPIRY = { '1h': 3600e3, '1d': 86400e3, '1w': 604800e3, 'never': 0 };
@@ -91,7 +91,8 @@ export function newId(len = 8) {
 
 export const SITE_ORIGIN = location.origin;
 export const BASE = location.pathname.startsWith('/kode') ? '/kode' : '';
-export const viewUrl = id => `${location.origin}${BASE}/s/${id}`;
+export const viewUrl = id => `${location.origin}${BASE}/?s=${id}`;   // real file path, so Pages answers 200 and link previews work
+export const legacyViewUrl = id => `${location.origin}${BASE}/s/${id}`;
 export const rawUrl = id => RAW_API ? `${RAW_API}?id=${id}` : `${location.origin}${BASE}/s/${id}/raw`;
 
 export function escapeHtml(s) {

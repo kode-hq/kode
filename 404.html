@@ -25,6 +25,8 @@
 <meta name="twitter:description" content="A code paste shared with Kode. Open the link to read it.">
 <meta name="twitter:image" content="https://kode-hq.github.io/kode/og.png">
 <script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.5/dist/purify.min.js"></script>
 </head>
 <body>
 <div class="glow"></div>
@@ -38,7 +40,7 @@
       <span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6l-5 6 5 6M16 6l5 6-5 6"/></svg></span>
       Kode
     </a>
-    <div class="links"><a href="/kode/tools.html">tools</a><a href="/kode/">+ new paste</a></div>
+    <div class="links"><a href="/kode/explore.html">explore</a><a href="/kode/tools.html">tools</a><a href="/kode/">+ new paste</a></div>
   </nav>
 
   <div class="card" style="margin-top:34px">
@@ -79,6 +81,8 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16"/></svg>
             Download
           </button>
+          <button class="btn btn-ghost hidden" id="mdBtn">Source</button>
+          <button class="btn btn-ghost hidden" id="histBtn">History</button>
           <a class="btn btn-ghost hidden" id="editBtn">Edit</a>
           <button class="btn btn-ghost btn-danger" id="reportBtn" title="Report this paste">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V4s1.5-1.5 5-1.5 4 2 7 2 4-1.5 4-1.5v11s-1.5 1.5-4 1.5-3.5-2-7-2-5 1.5-5 1.5"/></svg>
@@ -89,6 +93,18 @@
       <div class="codebox">
         <div class="gutter" id="vgutter"></div>
         <pre><code id="codeEl"></code></pre>
+      </div>
+      <div class="md hidden" id="mdEl" style="padding:6px 4px;font-size:14px;line-height:1.7"></div>
+      <div class="hidden" id="histBox" style="margin-top:14px"><div class="hint" style="margin-bottom:8px">Earlier versions of this paste (only you can see this)</div><div id="histList"></div></div>
+      <div id="cmtBox" style="margin-top:22px;border-top:1px solid var(--line, #1b2230);padding-top:16px">
+        <div class="hint" style="margin-bottom:10px" id="cmtHead">Comments</div>
+        <div id="cmtList"></div>
+        <div class="linkrow" style="flex-wrap:wrap">
+          <input type="text" id="cmtAuthor" placeholder="name (optional)" maxlength="40" style="max-width:160px">
+          <input type="text" id="cmtText" placeholder="write a comment" maxlength="1000" style="flex:1;min-width:180px">
+          <button class="btn btn-ghost" id="cmtSend">Post</button>
+        </div>
+        <div class="status" id="cmtStatus" style="margin-top:6px"></div>
       </div>
     </div>
   </div>
@@ -109,7 +125,7 @@
 </div>
 
 <script type="module">
-import { db, doc, getDoc, updateDoc, increment, addDoc, collection, currentUser, decryptText, unpackText, escapeHtml, fmtDate, fmtSize, fmtLeft, rawUrl, copyText, initAds } from '/kode/common.js';
+import { db, doc, getDoc, updateDoc, increment, addDoc, deleteDoc, getDocs, query, orderBy, whenAuth, packText, collection, currentUser, decryptText, unpackText, escapeHtml, fmtDate, fmtSize, fmtLeft, rawUrl, copyText, initAds } from '/kode/common.js';
 
 const $ = id => document.getElementById(id);
 
@@ -137,6 +153,7 @@ function notFound() {
 async function load(id, raw) {
   let snap;
   try {
+    await currentUser();   // wait for the saved sign-in so private pastes open for their owner
     snap = await getDoc(doc(db, 'pastes', id));   // expired pastes are refused by the database rules
   } catch (e) { console.error(e); snap = null; }
   if (!snap || !snap.exists()) { notFound(); return; }
@@ -184,6 +201,100 @@ async function load(id, raw) {
   render(id, { ...p, content: await unpackText(p.content, p.comp) }, views);
 }
 
+function showCode(text, p) {
+  const codeEl = $('codeEl');
+  const lang = (p.language || 'plaintext');
+  if (window.hljs && lang !== 'plaintext' && hljs.getLanguage(lang)) {
+    try { codeEl.innerHTML = hljs.highlight(text, { language: lang, ignoreIllegals: true }).value; }
+    catch (e) { codeEl.textContent = text; }
+  } else codeEl.textContent = text;
+  codeEl.className = 'hljs language-' + lang;
+  let g = ''; const n = text.split('\n').length;
+  for (let i = 1; i <= n; i++) g += i + '\n';
+  $('vgutter').textContent = g;
+}
+
+function setupExtras(id, p) {
+  // markdown preview
+  const isMd = p.language === 'markdown' || /\.(md|markdown)$/i.test(p.name || '');
+  if (isMd && window.marked && window.DOMPurify) {
+    const mdEl = $('mdEl'), box = document.querySelector('.codebox');
+    mdEl.innerHTML = DOMPurify.sanitize(marked.parse(p.content));
+    mdEl.querySelectorAll('a').forEach(a => { a.target = '_blank'; a.rel = 'noopener noreferrer'; });
+    let rendered = true;
+    const apply = () => { mdEl.classList.toggle('hidden', !rendered); box.classList.toggle('hidden', rendered); $('mdBtn').textContent = rendered ? 'Source' : 'Preview'; };
+    $('mdBtn').classList.remove('hidden'); $('mdBtn').addEventListener('click', () => { rendered = !rendered; apply(); }); apply();
+  }
+  // comments
+  const loadComments = async () => {
+    const list = $('cmtList'); list.textContent = '';
+    let snap, me = null;
+    try { me = (await currentUser() || await whenAuth()).uid; snap = await getDocs(query(collection(db, 'pastes', id, 'comments'), orderBy('created', 'asc'))); }
+    catch (e) { $('cmtHead').textContent = 'Comments unavailable'; return; }
+    $('cmtHead').textContent = 'Comments (' + snap.size + ')';
+    snap.forEach(d => {
+      const c = d.data();
+      const row = document.createElement('div'); row.className = 'paste-item'; row.style.alignItems = 'flex-start';
+      const body = document.createElement('div'); body.style.flex = '1'; body.style.fontSize = '13px'; body.style.whiteSpace = 'pre-wrap'; body.style.wordBreak = 'break-word';
+      const who = document.createElement('b'); who.textContent = (c.author || 'anon') + ' '; who.style.color = 'var(--text)';
+      const when = document.createElement('span'); when.className = 'dt'; when.textContent = fmtDate(c.created) + '  ';
+      body.appendChild(who); body.appendChild(when); body.appendChild(document.createTextNode(c.text));
+      row.appendChild(body);
+      if (me && (me === c.uid || me === p.ownerUid)) {
+        const del = document.createElement('button'); del.className = 'mini-btn del'; del.textContent = 'delete';
+        del.addEventListener('click', async () => { del.disabled = true; try { await deleteDoc(doc(db, 'pastes', id, 'comments', d.id)); loadComments(); } catch (e) { del.textContent = 'failed'; } });
+        row.appendChild(del);
+      }
+      list.appendChild(row);
+    });
+  };
+  loadComments();
+  $('cmtSend').addEventListener('click', async () => {
+    const text = $('cmtText').value.trim(); if (!text) return;
+    $('cmtSend').disabled = true; $('cmtStatus').textContent = '';
+    try {
+      const u = await whenAuth();
+      await addDoc(collection(db, 'pastes', id, 'comments'), { text: text.slice(0, 1000), author: $('cmtAuthor').value.trim().slice(0, 40), created: Date.now(), uid: u.uid });
+      $('cmtText').value = ''; loadComments();
+    } catch (e) { $('cmtStatus').textContent = 'Could not post the comment.'; $('cmtStatus').className = 'status err'; }
+    $('cmtSend').disabled = false;
+  });
+  // version history (owner only, not for password pastes)
+  currentUser().then(u => {
+    if (!u || u.uid !== p.ownerUid || p.enc) return;
+    $('histBtn').classList.remove('hidden');
+    let open = false;
+    $('histBtn').addEventListener('click', async () => {
+      open = !open; $('histBox').classList.toggle('hidden', !open); if (!open) return;
+      const list = $('histList'); list.textContent = 'Loading…';
+      try {
+        const snap = await getDocs(query(collection(db, 'pastes', id, 'versions'), orderBy('saved', 'desc')));
+        list.textContent = '';
+        if (snap.empty) { list.innerHTML = '<div class="empty">No earlier versions. Edit the paste to start a history.</div>'; return; }
+        snap.forEach(d => {
+          const v = d.data();
+          const row = document.createElement('div'); row.className = 'paste-item';
+          const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = (v.name || 'untitled') + ' · ' + fmtSize(v.size || 0) + ' · saved ' + fmtDate(v.saved);
+          const view = document.createElement('button'); view.className = 'mini-btn'; view.textContent = 'view';
+          view.addEventListener('click', async () => { showCode(await unpackText(v.content, v.comp), { language: v.language }); $('metaLine').textContent = 'viewing an older version from ' + fmtDate(v.saved); });
+          const rest = document.createElement('button'); rest.className = 'mini-btn'; rest.textContent = 'restore';
+          rest.addEventListener('click', async () => {
+            if (!confirm('Restore this version? The current text is kept in history.')) return;
+            rest.disabled = true;
+            try {
+              const cur = (await getDoc(doc(db, 'pastes', id))).data();
+              await addDoc(collection(db, 'pastes', id, 'versions'), { content: cur.content, comp: cur.comp || 'none', name: cur.name || 'untitled', language: cur.language || 'plaintext', size: cur.size || 0, saved: Date.now() });
+              await updateDoc(doc(db, 'pastes', id), { content: v.content, comp: v.comp || 'none', name: v.name || 'untitled', language: v.language || 'plaintext', size: v.size || 0, edited: Date.now() });
+              location.reload();
+            } catch (e) { rest.textContent = 'failed'; }
+          });
+          row.appendChild(nm); row.appendChild(view); row.appendChild(rest); list.appendChild(row);
+        });
+      } catch (e) { list.textContent = 'Could not load history.'; }
+    });
+  });
+}
+
 function render(id, p, views) {
   $('fname').textContent = p.name || 'untitled';
   $('langBadge').textContent = p.language || 'plaintext';
@@ -210,6 +321,7 @@ function render(id, p, views) {
   $('vgutter').textContent = g;
 
   $('pasteView').classList.remove('hidden');
+  setupExtras(id, p);
 
   // edit button, only on the device that created it
   currentUser().then(u => {

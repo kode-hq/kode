@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Explore | Kode</title>
+<meta name="description" content="Recent public pastes shared on Kode.">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#07090d">
+<meta property="og:title" content="Kode explore">
+<meta property="og:description" content="Recent public pastes shared on Kode.">
+<meta property="og:image" content="https://kode-hq.github.io/kode/og.png">
+</head>
+<body>
+<div class="glow"></div>
+<div class="wrap">
+  <nav>
+    <a class="logo" href="./"><span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6l-5 6 5 6M16 6l5 6-5 6"/></svg></span>Kode</a>
+    <div class="links"><a href="explore.html">explore</a><a href="tools.html">tools</a><a href="./">+ new paste</a></div>
+  </nav>
+  <div class="card" style="margin-top:34px">
+    <h2>Recent public pastes</h2>
+    <div class="hint" style="margin-bottom:12px">Only pastes whose author ticked "list on Explore" show up here. Private and password pastes never do.</div>
+    <div id="list"><div class="empty">Loading…</div></div>
+  </div>
+  <footer>Kode · public code sharing</footer>
+</div>
+<script type="module">
+import { db, collection, getDocs, query, orderBy, limit, viewUrl, fmtDate, fmtSize, fmtLeft } from './common.js';
+const box = document.getElementById('list');
+try {
+  const snap = await getDocs(query(collection(db, 'explore'), orderBy('created', 'desc'), limit(60)));
+  box.textContent = '';
+  let n = 0;
+  snap.forEach(d => {
+    const p = d.data();
+    if (p.expires && p.expires <= Date.now()) return;
+    n++;
+    const row = document.createElement('div'); row.className = 'paste-item';
+    const nm = document.createElement('div'); nm.className = 'nm';
+    const a = document.createElement('a'); a.href = viewUrl(d.id); a.textContent = p.name || 'untitled';
+    nm.appendChild(a);
+    const dt = document.createElement('div'); dt.className = 'dt';
+    dt.textContent = (p.language || 'plaintext') + ' · ' + fmtSize(p.size || 0) + ' · ' + fmtDate(p.created);
+    row.appendChild(nm); row.appendChild(dt); box.appendChild(row);
+  });
+  if (!n) box.innerHTML = '<div class="empty">Nothing listed yet.</div>';
+} catch (e) { console.error(e); box.innerHTML = '<div class="empty">Could not load the list.</div>'; }
+</script>
+</body>
+</html>

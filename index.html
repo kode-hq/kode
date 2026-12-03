@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script>(function(){var s=new URLSearchParams(location.search).get('s');if(/^[A-Za-z0-9]{4,32}$/.test(s||''))location.replace('/kode/s/'+s);})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kode | share code in seconds</title>
@@ -35,7 +36,7 @@
       Kode
     </a>
     <div class="links">
-      <a href="tools.html">tools</a><a href="#how">how it works</a>
+      <a href="explore.html">explore</a><a href="tools.html">tools</a><a href="#how">how it works</a>
     </div>
   </nav>
 
@@ -65,6 +66,11 @@
         <option value="1w">expires in 1 week</option>
       </select>
       <input type="password" id="pwInput" placeholder="password (optional)" maxlength="100" autocomplete="new-password">
+      <input type="text" id="vanityInput" placeholder="custom ID (optional)" maxlength="32" spellcheck="false" autocomplete="off">
+    </div>
+    <div class="toolbar" id="optsRow2" style="font-size:13px;color:var(--muted)">
+      <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="privChk"> private (only this device can open it)</label>
+      <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="listChk"> list on Explore</label>
     </div>
     <div class="editorbox">
       <div class="gutter" id="gutter">1</div>
@@ -111,6 +117,8 @@
 
   <div class="card" id="mineCard">
     <h2>Your pastes on this device</h2>
+    <input type="text" id="searchBox" placeholder="search your pastes (names and text)" spellcheck="false" style="width:100%;margin-bottom:12px">
+    <div id="searchResults" class="hidden"></div>
     <div id="mineList"><div class="empty">Nothing yet. Create your first paste above.</div></div>
   </div>
 
@@ -141,7 +149,7 @@
 </div>
 
 <script type="module">
-import { db, auth, whenAuth, currentUser, doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, newId, viewUrl, rawUrl, fmtDate, fmtLeft, EXPIRY, encryptText, decryptText, packText, unpackText, LANGS, langFromName, copyText, BASE, initAds } from './common.js';
+import { db, auth, whenAuth, currentUser, doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, query, where, addDoc, newId, viewUrl, rawUrl, fmtDate, fmtLeft, EXPIRY, encryptText, decryptText, packText, unpackText, LANGS, langFromName, copyText, BASE, initAds } from './common.js';
 
 const $ = id => document.getElementById(id);
 const codeInput = $('codeInput'), gutter = $('gutter'), langSelect = $('langSelect');
@@ -219,6 +227,13 @@ $('saveBtn').addEventListener('click', async () => {
       const fields = { name: name || 'untitled', language: lang, size, edited: Date.now() };
       const pk = await packText(content);
       fields.comp = pk.comp;
+      if (!editEnc) {
+        try {
+          const oldSnap = await getDoc(doc(db, 'pastes', editId));
+          const o = oldSnap.data();
+          await addDoc(collection(db, 'pastes', editId, 'versions'), { content: o.content, comp: o.comp || 'none', name: o.name || 'untitled', language: o.language || 'plaintext', size: o.size || 0, saved: Date.now() });
+        } catch (e) { console.error('version not saved', e); }
+      }
       if (editEnc) {
         const e = await encryptText(pk.content, editPw);
         fields.content = e.content; fields.crypt = e.crypt;
@@ -236,19 +251,32 @@ $('saveBtn').addEventListener('click', async () => {
     const pw = $('pwInput').value;
     const ttl = EXPIRY[$('expSelect').value] || 0;
     const expires = ttl ? Date.now() + ttl : 0;
-    const id = newId(8);
+    const vanity = $('vanityInput').value.trim();
+    if (vanity && !/^[A-Za-z0-9]{4,32}$/.test(vanity)) throw new Error('custom ID: 4 to 32 letters or digits');
+    let id = vanity || newId(8);
+    if (vanity) {
+      let taken = false;
+      try { taken = (await getDoc(doc(db, 'pastes', vanity))).exists(); } catch (e) { taken = true; }
+      if (taken) throw new Error('that custom ID is taken');
+    }
+    const priv = $('privChk').checked, listed = $('listChk').checked && !priv && !pw;
     const pk = await packText(content);
     const data = { content: pk.content, comp: pk.comp, language: lang, name: name || 'untitled', ownerUid: user.uid, created: Date.now(), size, expires, views: 0 };
+    if (priv) data.priv = true;
     if (pw) {
       if (size > 600000) throw new Error('password pastes are limited to about 600 KB');
       const e = await encryptText(pk.content, pw);
       data.content = e.content; data.crypt = e.crypt; data.enc = true;
     }
     await setDoc(doc(db, 'pastes', id), data);
+    if (listed) {
+      try { await setDoc(doc(db, 'explore', id), { name: data.name, language: lang, created: data.created, size, expires, ownerUid: user.uid }); }
+      catch (e) { console.error('explore listing failed', e); }
+    }
     showResult(id, !!pw);
     setStatus('Saved', 'ok');
-    addMine({ id, name: name || 'untitled', lang, when: Date.now(), uid: user.uid, exp: expires, enc: !!pw });
-    codeInput.value = ''; $('nameInput').value = ''; $('pwInput').value = ''; syncGutter();
+    addMine({ id, name: name || 'untitled', lang, when: Date.now(), uid: user.uid, exp: expires, enc: !!pw, priv });
+    codeInput.value = ''; $('nameInput').value = ''; $('pwInput').value = ''; $('vanityInput').value = ''; syncGutter();
   } catch (e) {
     console.error(e);
     setStatus('Failed to save: ' + (e.message || e.code || 'unknown error'), 'err');
@@ -260,7 +288,7 @@ $('copyRaw').addEventListener('click', e => copyText($('rawLink').value, e.curre
 
 // ---- edit mode ----
 async function startEdit() {
-  $('optsRow').classList.add('hidden');
+  $('optsRow').classList.add('hidden'); $('optsRow2').classList.add('hidden');
   $('saveBtn').lastChild.textContent = ' Save changes';
   $('pubHint').textContent = 'Editing keeps the same link. Expiry and password cannot be changed.';
   document.title = 'Edit · Kode';
@@ -310,7 +338,7 @@ async function renderMine() {
     if (expired) a.style.opacity = '.5';
     nm.appendChild(a);
     const dt = document.createElement('div'); dt.className = 'dt';
-    dt.textContent = fmtDate(p.when) + (p.exp ? ' · ' + fmtLeft(p.exp) : '') + (p.enc ? ' · locked' : '');
+    dt.textContent = fmtDate(p.when) + (p.exp ? ' · ' + fmtLeft(p.exp) : '') + (p.enc ? ' · locked' : '') + (p.priv ? ' · private' : '');
     row.appendChild(nm);
     const rep = document.createElement('div'); rep.className = 'rep'; rep.id = 'rep-' + p.id;
     row.appendChild(rep);
@@ -327,6 +355,7 @@ async function renderMine() {
         if (!confirm('Delete "' + p.name + '" forever?')) return;
         del.disabled = true; del.textContent = '…';
         try {
+          await deleteDoc(doc(db, 'explore', p.id)).catch(() => {});
           await deleteDoc(doc(db, 'pastes', p.id));
           saveMine(loadMine().filter(x => x.id !== p.id));
           renderMine();
@@ -341,6 +370,48 @@ async function renderMine() {
   }
 }
 renderMine();
+
+// ---- search across my pastes (this device's pastes, searched in the browser) ----
+let myAll = null, searchTimer = null;
+async function loadMyAll() {
+  if (myAll) return myAll;
+  const u = await whenAuth();
+  const snap = await getDocs(query(collection(db, 'pastes'), where('ownerUid', '==', u.uid)));
+  myAll = [];
+  for (const d of snap.docs) {
+    const p = d.data();
+    let text = '';
+    if (!p.enc) { try { text = await unpackText(p.content, p.comp); } catch (e) {} }
+    myAll.push({ id: d.id, name: p.name || 'untitled', lang: p.language, text, enc: !!p.enc, priv: !!p.priv, created: p.created || 0 });
+  }
+  myAll.sort((a, b) => b.created - a.created);
+  return myAll;
+}
+$('searchBox').addEventListener('input', () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(async () => {
+    const q = $('searchBox').value.trim().toLowerCase();
+    const box = $('searchResults');
+    if (!q) { box.classList.add('hidden'); $('mineList').classList.remove('hidden'); return; }
+    box.classList.remove('hidden'); $('mineList').classList.add('hidden');
+    box.textContent = 'Searching…';
+    let all;
+    try { all = await loadMyAll(); } catch (e) { box.textContent = 'Search failed.'; return; }
+    const hits = all.filter(p => p.name.toLowerCase().includes(q) || p.text.toLowerCase().includes(q));
+    box.innerHTML = '';
+    if (!hits.length) { box.innerHTML = '<div class="empty">No matches. Password pastes are searched by name only.</div>'; return; }
+    for (const p of hits.slice(0, 50)) {
+      const row = document.createElement('div'); row.className = 'paste-item';
+      const nm = document.createElement('div'); nm.className = 'nm';
+      const a = document.createElement('a'); a.href = viewUrl(p.id); a.textContent = p.name; a.target = '_blank'; a.rel = 'noopener';
+      nm.appendChild(a);
+      const i = p.text.toLowerCase().indexOf(q);
+      const dt = document.createElement('div'); dt.className = 'dt';
+      dt.textContent = i >= 0 ? p.text.slice(Math.max(0, i - 20), i + 40).replace(/\s+/g, ' ') : (p.enc ? 'locked' : 'name match');
+      row.appendChild(nm); row.appendChild(dt); box.appendChild(row);
+    }
+  }, 250);
+});
 if (editId) startEdit();
 initAds();
 </script>
