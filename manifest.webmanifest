@@ -1,0 +1,21 @@
+{
+  "name": "Kode - share code fast",
+  "short_name": "Kode",
+  "description": "Paste code, get a link. Syntax highlighting, versions, comments, explore.",
+  "start_url": "/kode/?utm_source=pwa",
+  "scope": "/kode/",
+  "display": "standalone",
+  "background_color": "#0d1117",
+  "theme_color": "#0d1117",
+  "orientation": "any",
+  "icons": [
+    { "src": "/kode/favicon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/kode/favicon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/kode/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "/kode/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ],
+  "shortcuts": [
+    { "name": "New paste", "url": "/kode/?new=1" },
+    { "name": "Explore", "url": "/kode/explore.html" }
+  ]
+}

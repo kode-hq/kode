@@ -1,5 +1,5 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import { getAuth, signInAnonymously, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { getAuth, signInAnonymously, onAuthStateChanged, GoogleAuthProvider, signInWithRedirect, linkWithRedirect, getRedirectResult, signOut, EmailAuthProvider } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { getFirestore, doc, getDoc, setDoc, updateDoc, increment, deleteDoc, addDoc, collection, getDocs, serverTimestamp, query, where, orderBy, limit } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 export const firebaseConfig = {
@@ -17,6 +17,31 @@ export const RAW_API = "https://script.google.com/macros/s/AKfycbwpnvJgX49hiF4bC
 export const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 export const db = getFirestore(app);
+
+// ---- optional Google sign-in (redirect based, works where popups are blocked) ----
+export async function signInWithGoogle() {
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: 'select_account' });
+  await signInWithRedirect(auth, provider);
+}
+// Link Google to the anonymous device account so the uid (and every paste) survives.
+// Falls back to a plain sign-in when that Google account is already linked somewhere else.
+export async function linkGoogle() {
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: 'select_account' });
+  const u = await new Promise(res => { const un = onAuthStateChanged(auth, x => { un(); res(x); }); });
+  if (u && u.isAnonymous) {
+    try { await linkWithRedirect(u, provider); return; }
+    catch (e) { console.error('link failed, signing in instead', e); }
+  }
+  await signInWithRedirect(auth, provider);
+}
+
+export async function finishGoogleSignIn() {
+  try { const r = await getRedirectResult(auth); return r && r.user || null; } catch (e) { console.error('sign-in redirect', e); return null; }
+}
+export async function signOutNow() { try { await signOut(auth); } catch (e) {} }
+export function isGoogleUser(u) { return !!(u && u.providerData && u.providerData.some(p => p.providerId === 'google.com')); }
 
 export function whenAuth() {
   return new Promise((resolve, reject) => {
@@ -135,5 +160,12 @@ export function initAds() {
   if (!ADS_ENABLED) return;
   document.querySelectorAll('[data-ad-slot]').forEach(el => {
     el.innerHTML = '<div class="ad-slot"><span>Advertisement</span><div>Ad placeholder · ' + (el.dataset.adSlot === 'home' ? '728x90' : '300x250') + '</div></div>';
+  });
+}
+
+// ---- PWA: register the app-shell service worker ----
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register(BASE + '/sw.js', { scope: BASE + '/' }).catch(() => {});
   });
 }

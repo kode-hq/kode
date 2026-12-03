@@ -10,6 +10,8 @@
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,500;0,700;0,800;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <style>
 .tabs{display:flex;gap:8px;margin:18px 0 0}
@@ -76,9 +78,9 @@
 
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { getAuth, GoogleAuthProvider, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { getFirestore, collection, collectionGroup, query, orderBy, limit, getDocs, deleteDoc, doc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { firebaseConfig, RAW_API } from './common.js';
+import { firebaseConfig, RAW_API, unpackText } from './common.js';
 
 const ADMIN_EMAIL = 'karimhassan.books@gmail.com';
 // separate named app so signing in here never replaces the anonymous identity the paste pages use
@@ -91,10 +93,14 @@ const fmtDate = ms => { const d = new Date(ms); return d.toLocaleDateString('en-
 const fmtSize = n => n < 1024 ? n + ' B' : n < 1048576 ? (n/1024).toFixed(1) + ' KB' : (n/1048576).toFixed(2) + ' MB';
 
 $('inBtn').onclick = async () => {
-  $('sMsg').textContent = ''; $('sMsg').className = 'status';
-  try { await signInWithPopup(auth, new GoogleAuthProvider()); }
+  $('sMsg').textContent = 'Taking you to Google…'; $('sMsg').className = 'status';
+  try { await signInWithRedirect(auth, new GoogleAuthProvider()); }
   catch (e) { $('sMsg').textContent = 'Sign in failed: ' + (e.code || e.message); $('sMsg').className = 'status err'; }
 };
+// redirect based sign-in: the popup handoff between github.io and firebaseapp.com is unreliable
+getRedirectResult(auth).catch(e => {
+  $('sMsg').textContent = 'Sign in failed: ' + (e.code || e.message); $('sMsg').className = 'status err';
+});
 $('outBtn').onclick = e => { e.preventDefault(); signOut(auth); };
 document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
   document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t));
@@ -113,7 +119,7 @@ onAuthStateChanged(auth, async u => {
   loadAll();
 });
 
-$('aiPaste').onchange = () => { const p = pastes.find(x => x.id === $('aiPaste').value); if (p) $('aiIn').value = p.enc ? '(locked paste, cannot read)' : (p.content || ''); };
+$('aiPaste').onchange = async () => { const p = pastes.find(x => x.id === $('aiPaste').value); if (!p) return; $('aiIn').value = p.enc ? '(locked paste, cannot read)' : await unpackText(p.content || '', p.comp || 'none'); };
 $('aiGo').onclick = async () => {
   const u = auth.currentUser; if (!u) return;
   $('aiGo').disabled = true; $('aiMsg').className = 'status'; $('aiMsg').textContent = 'Thinking...'; $('aiOut').textContent = '';

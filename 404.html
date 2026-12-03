@@ -10,6 +10,8 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github-dark.min.css">
 <link rel="stylesheet" href="/kode/style.css">
 <link rel="icon" type="image/svg+xml" href="/kode/icon.svg">
+<link rel="manifest" href="/kode/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/kode/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="32x32" href="/kode/favicon-32.png">
 <link rel="apple-touch-icon" href="/kode/apple-touch-icon.png">
 <meta name="theme-color" content="#07090d">
@@ -75,14 +77,18 @@
           </button>
           <a class="btn btn-ghost" id="rawBtn" target="_blank" rel="noopener">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6l-5 6 5 6M16 6l5 6-5 6"/></svg>
-            Raw
+            Plain text
           </a>
           <button class="btn btn-ghost" id="dlBtn" title="Download file">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16"/></svg>
             Download
           </button>
-          <button class="btn btn-ghost hidden" id="mdBtn">Source</button>
-          <button class="btn btn-ghost hidden" id="histBtn">History</button>
+          <button class="btn btn-ghost" id="imgBtn" title="Save this code as a picture you can post">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+            Save as image
+          </button>
+          <button class="btn btn-ghost hidden" id="mdBtn">Show text</button>
+          <button class="btn btn-ghost hidden" id="histBtn">Older versions</button>
           <a class="btn btn-ghost hidden" id="editBtn">Edit</a>
           <button class="btn btn-ghost btn-danger" id="reportBtn" title="Report this paste">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V4s1.5-1.5 5-1.5 4 2 7 2 4-1.5 4-1.5v11s-1.5 1.5-4 1.5-3.5-2-7-2-5 1.5-5 1.5"/></svg>
@@ -90,11 +96,14 @@
           </button>
         </div>
       </div>
+      <div class="hint hidden" id="statsLine" style="margin:0 0 10px"></div>
+      <div class="filetabs hidden" id="fileTabs"></div>
       <div class="codebox">
         <div class="gutter" id="vgutter"></div>
         <pre><code id="codeEl"></code></pre>
       </div>
       <div class="md hidden" id="mdEl" style="padding:6px 4px;font-size:14px;line-height:1.7"></div>
+      <div class="diffbox hidden" id="diffEl"></div>
       <div class="hidden" id="histBox" style="margin-top:14px"><div class="hint" style="margin-bottom:8px">Earlier versions of this paste (only you can see this)</div><div id="histList"></div></div>
       <div id="cmtBox" style="margin-top:22px;border-top:1px solid var(--line, #1b2230);padding-top:16px">
         <div class="hint" style="margin-bottom:10px" id="cmtHead">Comments</div>
@@ -201,7 +210,9 @@ async function load(id, raw) {
   render(id, { ...p, content: await unpackText(p.content, p.comp) }, views);
 }
 
+let CUR = '';
 function showCode(text, p) {
+  CUR = text;
   const codeEl = $('codeEl');
   const lang = (p.language || 'plaintext');
   if (window.hljs && lang !== 'plaintext' && hljs.getLanguage(lang)) {
@@ -212,6 +223,57 @@ function showCode(text, p) {
   let g = ''; const n = text.split('\n').length;
   for (let i = 1; i <= n; i++) g += i + '\n';
   $('vgutter').textContent = g;
+}
+
+// ---- version diff (line based, LCS) ----
+function diffLines(a, b) {
+  const A = a.split('\n'), B = b.split('\n');
+  const n = A.length, m = B.length;
+  if (n * m > 4000000) { // too big for O(nm); fall back to a plain note
+    return [{ t: '!', s: 'Files too large to diff line by line (' + n + ' vs ' + m + ' lines).' }];
+  }
+  const dp = new Uint32Array((n + 1) * (m + 1));
+  for (let i = n - 1; i >= 0; i--) {
+    for (let j = m - 1; j >= 0; j--) {
+      dp[i * (m + 1) + j] = A[i] === B[j]
+        ? dp[(i + 1) * (m + 1) + j + 1] + 1
+        : Math.max(dp[(i + 1) * (m + 1) + j], dp[i * (m + 1) + j + 1]);
+    }
+  }
+  const out = []; let i = 0, j = 0;
+  while (i < n && j < m) {
+    if (A[i] === B[j]) { out.push({ t: ' ', s: A[i] }); i++; j++; }
+    else if (dp[(i + 1) * (m + 1) + j] >= dp[i * (m + 1) + j + 1]) { out.push({ t: '-', s: A[i] }); i++; }
+    else { out.push({ t: '+', s: B[j] }); j++; }
+  }
+  while (i < n) out.push({ t: '-', s: A[i++] });
+  while (j < m) out.push({ t: '+', s: B[j++] });
+  return out;
+}
+
+function showDiff(oldText, newText, label) {
+  const el = $('diffEl'), box = document.querySelector('.codebox');
+  const rows = diffLines(oldText, newText);
+  const add = rows.filter(r => r.t === '+').length;
+  const del = rows.filter(r => r.t === '-').length;
+  el.textContent = '';
+  const head = document.createElement('div'); head.className = 'hint'; head.style.marginBottom = '8px';
+  head.textContent = 'Version from ' + label + ' → current  ·  +' + add + '  -' + del + '  ';
+  const close = document.createElement('button'); close.className = 'mini-btn'; close.textContent = 'close';
+  close.addEventListener('click', () => { el.classList.add('hidden'); box.classList.remove('hidden'); });
+  head.appendChild(close);
+  el.appendChild(head);
+  const pre = document.createElement('pre'); pre.className = 'diffpre';
+  const frag = document.createDocumentFragment();
+  let ln = 0;
+  rows.forEach(r => {
+    const d = document.createElement('div');
+    d.className = 'dl ' + (r.t === '+' ? 'add' : r.t === '-' ? 'del' : r.t === '!' ? 'note' : 'ctx');
+    d.textContent = (r.t === ' ' ? '  ' : r.t + ' ') + r.s;
+    frag.appendChild(d);
+  });
+  pre.appendChild(frag); el.appendChild(pre);
+  el.classList.remove('hidden'); box.classList.add('hidden');
 }
 
 function setupExtras(id, p) {
@@ -288,11 +350,87 @@ function setupExtras(id, p) {
               location.reload();
             } catch (e) { rest.textContent = 'failed'; }
           });
-          row.appendChild(nm); row.appendChild(view); row.appendChild(rest); list.appendChild(row);
+          const dif = document.createElement('button'); dif.className = 'mini-btn'; dif.textContent = 'diff';
+          dif.addEventListener('click', async () => {
+            const txt = await unpackText(v.content, v.comp);
+            showDiff(txt, p.content, fmtDate(v.saved));
+          });
+          row.appendChild(nm); row.appendChild(view); row.appendChild(dif); row.appendChild(rest); list.appendChild(row);
         });
       } catch (e) { list.textContent = 'Could not load history.'; }
     });
   });
+}
+
+// ---- code to image ----
+const KW = /\b(function|const|let|var|if|else|for|while|return|class|new|import|from|export|def|end|then|do|try|catch|await|async|public|private|static|void|int|string|bool|true|false|nil|null|None|True|False|print|echo|local|self|this)\b/;
+function drawCodeImage(text, name, lang) {
+  const lines = text.replace(/\t/g, '  ').split('\n').slice(0, 220);
+  const fs = 15, lh = 22, pad = 26, gut = 44, head = 46;
+  const probe = document.createElement('canvas').getContext('2d');
+  probe.font = fs + 'px "JetBrains Mono", ui-monospace, monospace';
+  let maxw = 0;
+  for (const l of lines) maxw = Math.max(maxw, probe.measureText(l).width);
+  const w = Math.min(Math.max(560, Math.ceil(maxw + gut + pad * 2)), 2000);
+  const h = head + pad * 2 + Math.max(lines.length, 1) * lh;
+  const c = document.createElement('canvas');
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  c.width = Math.floor(w * dpr); c.height = Math.floor(h * dpr);
+  c.style.width = w + 'px'; c.style.height = h + 'px';
+  const x = c.getContext('2d');
+  x.scale(dpr, dpr);
+  // background
+  const g = x.createLinearGradient(0, 0, w, h);
+  g.addColorStop(0, '#0b0f16'); g.addColorStop(1, '#0d1420');
+  x.fillStyle = g; x.fillRect(0, 0, w, h);
+  // header bar
+  x.fillStyle = '#111823'; x.fillRect(0, 0, w, head);
+  ['#ff5f57', '#febc2e', '#28c840'].forEach((col, i) => {
+    x.beginPath(); x.arc(20 + i * 20, head / 2, 6, 0, Math.PI * 2); x.fillStyle = col; x.fill();
+  });
+  x.font = '600 13px "JetBrains Mono", ui-monospace, monospace';
+  x.fillStyle = '#9fb0c8'; x.textBaseline = 'middle';
+  x.fillText((name || 'untitled').slice(0, 60), 92, head / 2 + 1);
+  x.font = '12px "JetBrains Mono", ui-monospace, monospace';
+  x.fillStyle = '#4d6079'; x.textAlign = 'right';
+  x.fillText('kode-hq.github.io/kode', w - 18, head / 2 + 1);
+  x.textAlign = 'left';
+  // code
+  x.font = fs + 'px "JetBrains Mono", ui-monospace, monospace';
+  x.textBaseline = 'alphabetic';
+  lines.forEach((line, i) => {
+    const y = head + pad + i * lh + fs;
+    x.fillStyle = '#3b4a60'; x.textAlign = 'right';
+    x.fillText(String(i + 1), gut - 12, y);
+    x.textAlign = 'left';
+    let cx = gut;
+    // tokenize: strings, comments, keywords, numbers, rest
+    const re = /("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`)|(\/\/.*$|#.*$|--.*$)|(\b\d+(?:\.\d+)?\b)|([A-Za-z_$][\w$]*)|(\s+)|([^\s])/g;
+    let m;
+    while ((m = re.exec(line)) && cx < w - pad) {
+      let col = '#c9d6e5';
+      if (m[1]) col = '#a5d6a7';
+      else if (m[2]) col = '#5c7285';
+      else if (m[3]) col = '#f0b37e';
+      else if (m[4] && KW.test(m[4])) col = '#7fb2f0';
+      else if (m[5]) col = '#c9d6e5';
+      const piece = m[0];
+      x.fillStyle = col;
+      x.fillText(piece, cx, y);
+      cx += x.measureText(piece).width;
+    }
+  });
+  return c;
+}
+function codeImageDownload(name, lang) {
+  const c = drawCodeImage(CUR, name, lang);
+  c.toBlob((blob) => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = ((name || 'kode').replace(/\.[^.]+$/, '') || 'kode') + '.png';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }, 'image/png');
 }
 
 function render(id, p, views) {
@@ -304,6 +442,20 @@ function render(id, p, views) {
   if (p.edited) bits.push('edited');
   $('metaLine').textContent = bits.join(' · ');
   if (p.enc) $('rawBtn').classList.add('hidden'); else $('rawBtn').href = rawUrl(id);
+  $('imgBtn').onclick = () => codeImageDownload(p.name, p.language);
+  currentUser().then(u => {
+    if (!u || u.uid !== p.ownerUid) return;
+    const st = [];
+    st.push('created ' + fmtDate(p.created || Date.now()));
+    if (p.edited) st.push('last edited ' + fmtDate(p.edited));
+    st.push(views + (views === 1 ? ' view' : ' views'));
+    st.push(fmtSize(p.size || 0));
+    st.push(p.language || 'plaintext');
+    if (p.files && p.files.length > 1) st.push(p.files.length + ' files');
+    if (p.expires) st.push('expires ' + fmtDate(p.expires));
+    st.push(p.priv ? 'private' : 'public by link');
+    const el = $('statsLine'); el.textContent = 'Your paste: ' + st.join(' · '); el.classList.remove('hidden');
+  });
 
   const codeEl = $('codeEl');
   const lang = (p.language || 'plaintext');
@@ -322,6 +474,32 @@ function render(id, p, views) {
 
   $('pasteView').classList.remove('hidden');
   setupExtras(id, p);
+
+  // multi-file pastes: tab bar
+  if (Array.isArray(p.files) && p.files.length > 1) {
+    const bar = $('fileTabs'); bar.textContent = ''; bar.classList.remove('hidden');
+    const tabs = p.files;
+    const pick = async (i) => {
+      const f = tabs[i];
+      const txt = i === 0 ? p.content : await unpackText(f.content, f.comp);
+      showCode(txt, { language: f.language });
+      $('fname').textContent = f.name || 'untitled';
+      $('langBadge').textContent = f.language || 'plaintext';
+      [...bar.children].forEach((b, j) => b.classList.toggle('active', j === i));
+      $('dlBtn').onclick = () => {
+        const blob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = f.name || 'paste.txt'; a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      };
+      $('copyBtn').onclick = (e) => copyText(txt, e.currentTarget);
+    };
+    tabs.forEach((f, i) => {
+      const b = document.createElement('button'); b.className = 'filetab'; b.textContent = f.name || 'file ' + (i + 1);
+      b.addEventListener('click', () => pick(i));
+      bar.appendChild(b);
+    });
+    pick(0);
+  }
 
   // edit button, only on the device that created it
   currentUser().then(u => {
