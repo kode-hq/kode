@@ -206,3 +206,4 @@ footer a { color: var(--muted); }
   .btn { padding: 10px 16px; }
   .codebox { max-height: 60vh; }
 }
+.upl{cursor:pointer;white-space:nowrap}
