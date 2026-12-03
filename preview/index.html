@@ -37,18 +37,18 @@
       Kode
     </a>
     <div class="links">
-      <a href="explore.html">explore</a><a href="search.html">search</a><a href="tools.html">tools</a><a href="#how">how it works</a><a href="#" id="acctLink" title="Sign in so your pastes follow your account">sign in</a>
+      <a href="explore.html">Explore</a><a href="search.html">Search</a><a href="tools.html">Tools</a><a href="#how">How it works</a><a href="#" id="acctLink" title="Sign in so your pastes follow your account">sign in</a>
     </div>
   </nav>
 
   <div class="hero">
-    <h1>Share code in seconds.</h1>
-    <p>Paste your code or upload a file, get a link. Anyone with the link can read it, copy it, or fetch it raw. No account needed.</p>
+    <h1>Paste code. Get a link.</h1>
+    <p>Put your code in the box below and press <b>Create link</b>. Send that link to anyone. They can read it and copy it, and they do not need an account.</p>
     <div class="feats">
-      <span class="chip"><b>public</b> by link</span>
-      <span class="chip"><b>raw</b> text links</span>
-      <span class="chip"><b>syntax</b> highlighting</span>
-      <span class="chip"><b>free</b> forever</span>
+      <span class="chip">no account needed</span>
+      <span class="chip">colored code</span>
+      <span class="chip">plain text link</span>
+      <span class="chip">free</span>
     </div>
   </div>
 
@@ -56,24 +56,30 @@
     <div class="toolbar">
       <input type="text" id="nameInput" placeholder="filename (e.g. main.py)" maxlength="120" spellcheck="false">
       <select id="langSelect"></select>
-      <label class="btn btn-ghost upl" for="fileInput">Upload file</label>
-      <button class="btn btn-ghost" id="addFileBtn" title="Add another file to this paste">+ file</button>
-      <button class="btn btn-ghost" id="gistBtn" title="Import a public GitHub gist">Import gist</button>
+      <label class="btn btn-ghost upl" for="fileInput">Upload a file</label>
+      <button class="btn btn-ghost" id="addFileBtn" title="Add another file to this paste">Add another file</button>
+      <button class="btn btn-ghost" id="gistBtn" title="Copy the files from a public GitHub gist">Import from GitHub</button>
       <input type="file" id="fileInput" hidden accept="text/*,.js,.mjs,.ts,.py,.lua,.html,.css,.json,.sh,.c,.h,.cpp,.cs,.java,.go,.rs,.php,.rb,.sql,.yml,.yaml,.md,.xml,.kt,.swift,.dart,.ini,.txt,.diff,.log,.csv">
     </div>
+    <div class="adv-toggle-row">
+      <button class="btn btn-ghost" id="advToggle" type="button">More options</button>
+      <span class="hint" id="advHint">Expiry, password, custom link name, private</span>
+    </div>
+    <div class="hidden" id="advBox">
     <div class="toolbar" id="optsRow">
-      <select id="expSelect" title="Expiry">
+      <select id="expSelect" title="How long the link works">
         <option value="never">never expires</option>
-        <option value="1h">expires in 1 hour</option>
-        <option value="1d">expires in 1 day</option>
-        <option value="1w">expires in 1 week</option>
+        <option value="1h">deleted after 1 hour</option>
+        <option value="1d">deleted after 1 day</option>
+        <option value="1w">deleted after 1 week</option>
       </select>
       <input type="password" id="pwInput" placeholder="password (optional)" maxlength="100" autocomplete="new-password">
-      <input type="text" id="vanityInput" placeholder="custom ID (optional)" maxlength="32" spellcheck="false" autocomplete="off">
+      <input type="text" id="vanityInput" placeholder="custom link name (optional)" maxlength="32" spellcheck="false" autocomplete="off">
     </div>
     <div class="toolbar" id="optsRow2" style="font-size:13px;color:var(--muted)">
       <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="privChk"> private (only this device can open it)</label>
-      <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="listChk"> list on Explore</label>
+      <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="listChk"> show it on the Explore page</label>
+    </div>
     </div>
     <div class="editorbox">
       <div class="gutter" id="gutter">1</div>
@@ -88,7 +94,7 @@
       </button>
       <span class="status" id="saveStatus"></span>
     </div>
-    <div class="hint" style="margin-top:10px" id="pubHint">Anyone with the link can read this paste unless you set a password. Passwords encrypt the text in your browser, there is no recovery if you forget it.</div>
+    <div class="hint" style="margin-top:10px" id="pubHint">Anyone with the link can read it. If you set a password, the text is scrambled in your browser and nobody can recover it if you forget the password.</div>
   </div>
 
   <div class="card hidden" id="resultCard">
@@ -120,25 +126,25 @@
   </div>
 
   <div class="card" id="mineCard">
-    <h2>Your pastes on this device</h2>
+    <h2>Your pastes</h2>
     <input type="text" id="searchBox" placeholder="search your pastes (names and text)" spellcheck="false" style="width:100%;margin-bottom:12px">
     <div id="searchResults" class="hidden"></div>
     <div id="mineList"><div class="empty">Nothing yet. Create your first paste above.</div></div>
   </div>
 
   <div class="card" id="snipCard">
-    <h2>Snippet library</h2>
-    <div style="font-size:13px;color:var(--muted);margin-bottom:10px">Reusable bits you keep on this device. Save what is in the editor, or load a saved one back into it.</div>
+    <h2>Saved snippets</h2>
+    <div style="font-size:13px;color:var(--muted);margin-bottom:10px">Keep code you reuse often. Save what is in the box above, then load it again any time.</div>
     <div class="actions-row" style="margin-bottom:12px">
-      <button class="btn btn-ghost" id="snipSave">Save current as snippet</button>
+      <button class="btn btn-ghost" id="snipSave">Save what is in the box</button>
       <input type="text" id="snipName" placeholder="snippet name" maxlength="60" spellcheck="false" style="max-width:200px">
     </div>
     <div id="snipList"><div class="empty">No snippets saved yet.</div></div>
   </div>
 
   <div class="card" id="toolsCard">
-    <h2>Dev tools</h2>
-    <div style="font-size:13px;color:var(--muted);line-height:1.8">JSON formatter, Base64, QR codes, regex tester and a color palette tool. They run in your browser.</div>
+    <h2>Tools</h2>
+    <div style="font-size:13px;color:var(--muted);line-height:1.8">Small helpers that work inside your browser: format JSON, encode Base64, make a QR code, test a regex, pick colors.</div>
     <div class="actions-row" style="margin-top:12px">
       <a class="btn btn-ghost" href="tools.html#json">JSON</a>
       <a class="btn btn-ghost" href="tools.html#b64">Base64</a>
@@ -152,10 +158,10 @@
   <div class="card" id="how">
     <h2>How it works</h2>
     <div style="font-size:13px;color:var(--muted);line-height:1.8">
-      <p>1. Paste code, type it, or upload a text or code file from your device (up to about 900 KB). Pick a language or let it auto-detect from the filename.</p>
-      <p>2. Hit <b style="color:var(--text)">Create link</b>. You get two URLs: a view page with syntax highlighting, and a raw URL that returns the exact text.</p>
-      <p>3. Share either link. Reading needs no account. Pick an expiry (1 hour, 1 day, 1 week or never) and an optional password. You can edit or delete your pastes from the device that made them.</p>
-      <p>4. Create pastes from a script: <b style="color:var(--text)">curl -L -d "content=hello" -d "name=hi.txt" &lt;API URL&gt;</b> (see the README).</p>
+      <p>1. Paste your code, or upload a text file from your device (up to about 900 KB). Pick the language, or leave it on auto-detect.</p>
+      <p>2. Press <b style="color:var(--text)">Create link</b>. You get two links: a page that shows your code with colors, and a plain text link for scripts and tools.</p>
+      <p>3. Send either link. Nobody needs an account to read it. Under <b style="color:var(--text)">More options</b> you can set an expiry, a password, or a private paste. You can edit or delete your own pastes any time.</p>
+      <p>4. For scripts, post to the API: <b style="color:var(--text)">curl -L -d "content=hello" -d "name=hi.txt" &lt;API URL&gt;</b></p>
     </div>
   </div>
 
@@ -395,6 +401,12 @@ $('snipSave').addEventListener('click', () => {
   setStatus('Snippet saved on this device', 'ok');
 });
 renderSnips();
+
+$('advToggle').addEventListener('click', () => {
+  const box = $('advBox'), open = box.classList.toggle('hidden');
+  $('advToggle').textContent = open ? 'More options' : 'Fewer options';
+  $('advHint').classList.toggle('hidden', !open);
+});
 
 function showResult(id, enc) {
   const v = viewUrl(id), r = rawUrl(id);
