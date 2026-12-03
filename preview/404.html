@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kode</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,500;0,700;0,800;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github-dark.min.css">
+<link rel="stylesheet" href="/kode/style.css">
+<link rel="icon" type="image/svg+xml" href="/kode/icon.svg">
+<link rel="manifest" href="/kode/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/kode/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/kode/favicon-32.png">
+<link rel="apple-touch-icon" href="/kode/apple-touch-icon.png">
+<meta name="theme-color" content="#07090d">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Kode">
+<meta property="og:title" content="Kode paste">
+<meta property="og:description" content="A code paste shared with Kode. Open the link to read it.">
+<meta property="og:image" content="https://kode-hq.github.io/kode/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Kode paste">
+<meta name="twitter:description" content="A code paste shared with Kode. Open the link to read it.">
+<meta name="twitter:image" content="https://kode-hq.github.io/kode/og.png">
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.5/dist/purify.min.js"></script>
+</head>
+<body>
+<div class="glow"></div>
+
+<!-- raw mode root (replaces everything when active) -->
+<pre class="rawpre hidden" id="rawPre"></pre>
+
+<div class="wrap" id="viewWrap">
+  <nav>
+    <a class="logo" href="/kode/">
+      <span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6l-5 6 5 6M16 6l5 6-5 6"/></svg></span>
+      Kode
+    </a>
+    <div class="links"><a href="/kode/explore.html">explore</a><a href="/kode/tools.html">tools</a><a href="/kode/">+ new paste</a></div>
+  </nav>
+
+  <div class="card" style="margin-top:34px">
+    <div id="loadingState" style="color:var(--muted);font-size:13px;padding:20px 0;text-align:center">Loading paste…</div>
+
+    <div id="notFound" class="hidden" style="text-align:center;padding:26px 0">
+      <div style="font-size:30px;font-weight:800;margin-bottom:8px">404</div>
+      <div style="color:var(--muted);font-size:13px;margin-bottom:18px">This paste doesn't exist, was deleted, or has expired.</div>
+      <a class="btn btn-primary" href="/kode/">Create a new paste</a>
+    </div>
+
+    <div id="lockBox" class="hidden">
+      <div class="fname" style="font-size:17px;font-weight:700;margin-bottom:6px" id="lockName"></div>
+      <div style="color:var(--muted);font-size:13px;margin-bottom:14px">This paste is password protected. The text is decrypted in your browser.</div>
+      <div class="linkrow">
+        <input type="password" id="lockPw" placeholder="password" autocomplete="off" style="color:var(--text)">
+        <button class="btn btn-primary" id="lockBtn">Unlock</button>
+      </div>
+      <div class="status" id="lockStatus" style="margin-top:8px"></div>
+    </div>
+
+    <div id="pasteView" class="hidden">
+      <div class="vhead">
+        <div>
+          <div class="fname" id="fname"></div>
+          <div class="meta"><span class="lang-badge" id="langBadge"></span><span id="metaLine"></span></div>
+        </div>
+        <div class="vbtns">
+          <button class="btn btn-ghost" id="copyBtn" title="Copy content">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 012-2h10"/></svg>
+            Copy
+          </button>
+          <a class="btn btn-ghost" id="rawBtn" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6l-5 6 5 6M16 6l5 6-5 6"/></svg>
+            Raw
+          </a>
+          <button class="btn btn-ghost" id="dlBtn" title="Download file">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16"/></svg>
+            Download
+          </button>
+          <button class="btn btn-ghost" id="imgBtn" title="Download this code as a PNG image">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+            Image
+          </button>
+          <button class="btn btn-ghost hidden" id="mdBtn">Source</button>
+          <button class="btn btn-ghost hidden" id="histBtn">History</button>
+          <a class="btn btn-ghost hidden" id="editBtn">Edit</a>
+          <button class="btn btn-ghost btn-danger" id="reportBtn" title="Report this paste">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V4s1.5-1.5 5-1.5 4 2 7 2 4-1.5 4-1.5v11s-1.5 1.5-4 1.5-3.5-2-7-2-5 1.5-5 1.5"/></svg>
+            Report
+          </button>
+        </div>
+      </div>
+      <div class="hint hidden" id="statsLine" style="margin:0 0 10px"></div>
+      <div class="filetabs hidden" id="fileTabs"></div>
+      <div class="codebox">
+        <div class="gutter" id="vgutter"></div>
+        <pre><code id="codeEl"></code></pre>
+      </div>
+      <div class="md hidden" id="mdEl" style="padding:6px 4px;font-size:14px;line-height:1.7"></div>
+      <div class="diffbox hidden" id="diffEl"></div>
+      <div class="hidden" id="histBox" style="margin-top:14px"><div class="hint" style="margin-bottom:8px">Earlier versions of this paste (only you can see this)</div><div id="histList"></div></div>
+      <div id="cmtBox" style="margin-top:22px;border-top:1px solid var(--line, #1b2230);padding-top:16px">
+        <div class="hint" style="margin-bottom:10px" id="cmtHead">Comments</div>
+        <div id="cmtList"></div>
+        <div class="linkrow" style="flex-wrap:wrap">
+          <input type="text" id="cmtAuthor" placeholder="name (optional)" maxlength="40" style="max-width:160px">
+          <input type="text" id="cmtText" placeholder="write a comment" maxlength="1000" style="flex:1;min-width:180px">
+          <button class="btn btn-ghost" id="cmtSend">Post</button>
+        </div>
+        <div class="status" id="cmtStatus" style="margin-top:6px"></div>
+      </div>
+    </div>
+  </div>
+  <div data-ad-slot="view"></div>
+  <footer id="viewFooter">Kode · public code sharing · <a href="/kode/">create your own</a></footer>
+</div>
+
+<div class="modal-bg hidden" id="reportModal">
+  <div class="modal">
+    <h3>Report this paste</h3>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:10px">Tell us what's wrong with it (spam, abuse, malware, stolen content…).</div>
+    <textarea id="reportReason" maxlength="500" placeholder="reason"></textarea>
+    <div class="row">
+      <button class="btn btn-ghost" id="reportCancel">Cancel</button>
+      <button class="btn btn-primary" id="reportSend">Send report</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { db, doc, getDoc, updateDoc, increment, addDoc, deleteDoc, getDocs, query, orderBy, whenAuth, packText, collection, currentUser, decryptText, unpackText, escapeHtml, fmtDate, fmtSize, fmtLeft, rawUrl, copyText, initAds } from '/kode/common.js';
+
+const $ = id => document.getElementById(id);
+
+// Parse /kode/s/<id> or /kode/s/<id>/raw (also supports ?id= fallback)
+let pasteId = null, rawMode = false;
+const m = location.pathname.replace(/\/+$/, '').match(/\/s\/([A-Za-z0-9]{4,32})(\/raw)?$/);
+if (m) { pasteId = m[1]; rawMode = !!m[2]; }
+if (!pasteId) {
+  const q = new URLSearchParams(location.search).get('id');
+  if (q) { pasteId = q; rawMode = new URLSearchParams(location.search).get('raw') === '1'; }
+}
+
+if (!pasteId) {
+  location.replace('/kode/');
+} else {
+  load(pasteId, rawMode);
+}
+
+function notFound() {
+  $('loadingState').classList.add('hidden');
+  $('notFound').classList.remove('hidden');
+  document.title = 'not found · Kode';
+}
+
+async function load(id, raw) {
+  let snap;
+  try {
+    await currentUser();   // wait for the saved sign-in so private pastes open for their owner
+    snap = await getDoc(doc(db, 'pastes', id));   // expired pastes are refused by the database rules
+  } catch (e) { console.error(e); snap = null; }
+  if (!snap || !snap.exists()) { notFound(); return; }
+  const p = snap.data();
+  if (p.expires && p.expires <= Date.now()) { notFound(); return; }
+
+  if (raw) {
+    $('viewWrap').classList.add('hidden');
+    document.querySelector('.glow').classList.add('hidden');
+    const pre = $('rawPre');
+    pre.classList.remove('hidden');
+    pre.textContent = p.enc ? 'This paste is password protected. Open the view page to unlock it.' : await unpackText(p.content, p.comp);
+    document.title = (p.name || 'paste') + ' · raw';
+    return;
+  }
+
+  // count one view per browser tab session
+  let views = p.views || 0;
+  const vk = 'kv_' + id;
+  if (!sessionStorage.getItem(vk)) {
+    sessionStorage.setItem(vk, '1');
+    views += 1;
+    updateDoc(doc(db, 'pastes', id), { views: increment(1) }).catch(() => {});
+  }
+
+  $('loadingState').classList.add('hidden');
+  document.title = (p.name || 'paste') + ' · Kode';
+
+  if (p.enc) {
+    $('lockName').textContent = p.name || 'untitled';
+    $('lockBox').classList.remove('hidden');
+    const go = async () => {
+      $('lockStatus').textContent = 'Unlocking…'; $('lockStatus').className = 'status';
+      try {
+        const text = await unpackText(await decryptText(p.content, p.crypt, $('lockPw').value), p.comp);
+        $('lockBox').classList.add('hidden');
+        render(id, { ...p, content: text }, views);
+      } catch (e) { $('lockStatus').textContent = 'Wrong password'; $('lockStatus').className = 'status err'; }
+    };
+    $('lockBtn').addEventListener('click', go);
+    $('lockPw').addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+    $('lockPw').focus();
+    return;
+  }
+  render(id, { ...p, content: await unpackText(p.content, p.comp) }, views);
+}
+
+let CUR = '';
+function showCode(text, p) {
+  CUR = text;
+  const codeEl = $('codeEl');
+  const lang = (p.language || 'plaintext');
+  if (window.hljs && lang !== 'plaintext' && hljs.getLanguage(lang)) {
+    try { codeEl.innerHTML = hljs.highlight(text, { language: lang, ignoreIllegals: true }).value; }
+    catch (e) { codeEl.textContent = text; }
+  } else codeEl.textContent = text;
+  codeEl.className = 'hljs language-' + lang;
+  let g = ''; const n = text.split('\n').length;
+  for (let i = 1; i <= n; i++) g += i + '\n';
+  $('vgutter').textContent = g;
+}
+
+// ---- version diff (line based, LCS) ----
+function diffLines(a, b) {
+  const A = a.split('\n'), B = b.split('\n');
+  const n = A.length, m = B.length;
+  if (n * m > 4000000) { // too big for O(nm); fall back to a plain note
+    return [{ t: '!', s: 'Files too large to diff line by line (' + n + ' vs ' + m + ' lines).' }];
+  }
+  const dp = new Uint32Array((n + 1) * (m + 1));
+  for (let i = n - 1; i >= 0; i--) {
+    for (let j = m - 1; j >= 0; j--) {
+      dp[i * (m + 1) + j] = A[i] === B[j]
+        ? dp[(i + 1) * (m + 1) + j + 1] + 1
+        : Math.max(dp[(i + 1) * (m + 1) + j], dp[i * (m + 1) + j + 1]);
+    }
+  }
+  const out = []; let i = 0, j = 0;
+  while (i < n && j < m) {
+    if (A[i] === B[j]) { out.push({ t: ' ', s: A[i] }); i++; j++; }
+    else if (dp[(i + 1) * (m + 1) + j] >= dp[i * (m + 1) + j + 1]) { out.push({ t: '-', s: A[i] }); i++; }
+    else { out.push({ t: '+', s: B[j] }); j++; }
+  }
+  while (i < n) out.push({ t: '-', s: A[i++] });
+  while (j < m) out.push({ t: '+', s: B[j++] });
+  return out;
+}
+
+function showDiff(oldText, newText, label) {
+  const el = $('diffEl'), box = document.querySelector('.codebox');
+  const rows = diffLines(oldText, newText);
+  const add = rows.filter(r => r.t === '+').length;
+  const del = rows.filter(r => r.t === '-').length;
+  el.textContent = '';
+  const head = document.createElement('div'); head.className = 'hint'; head.style.marginBottom = '8px';
+  head.textContent = 'Version from ' + label + ' → current  ·  +' + add + '  -' + del + '  ';
+  const close = document.createElement('button'); close.className = 'mini-btn'; close.textContent = 'close';
+  close.addEventListener('click', () => { el.classList.add('hidden'); box.classList.remove('hidden'); });
+  head.appendChild(close);
+  el.appendChild(head);
+  const pre = document.createElement('pre'); pre.className = 'diffpre';
+  const frag = document.createDocumentFragment();
+  let ln = 0;
+  rows.forEach(r => {
+    const d = document.createElement('div');
+    d.className = 'dl ' + (r.t === '+' ? 'add' : r.t === '-' ? 'del' : r.t === '!' ? 'note' : 'ctx');
+    d.textContent = (r.t === ' ' ? '  ' : r.t + ' ') + r.s;
+    frag.appendChild(d);
+  });
+  pre.appendChild(frag); el.appendChild(pre);
+  el.classList.remove('hidden'); box.classList.add('hidden');
+}
+
+function setupExtras(id, p) {
+  // markdown preview
+  const isMd = p.language === 'markdown' || /\.(md|markdown)$/i.test(p.name || '');
+  if (isMd && window.marked && window.DOMPurify) {
+    const mdEl = $('mdEl'), box = document.querySelector('.codebox');
+    mdEl.innerHTML = DOMPurify.sanitize(marked.parse(p.content));
+    mdEl.querySelectorAll('a').forEach(a => { a.target = '_blank'; a.rel = 'noopener noreferrer'; });
+    let rendered = true;
+    const apply = () => { mdEl.classList.toggle('hidden', !rendered); box.classList.toggle('hidden', rendered); $('mdBtn').textContent = rendered ? 'Source' : 'Preview'; };
+    $('mdBtn').classList.remove('hidden'); $('mdBtn').addEventListener('click', () => { rendered = !rendered; apply(); }); apply();
+  }
+  // comments
+  const loadComments = async () => {
+    const list = $('cmtList'); list.textContent = '';
+    let snap, me = null;
+    try { me = (await currentUser() || await whenAuth()).uid; snap = await getDocs(query(collection(db, 'pastes', id, 'comments'), orderBy('created', 'asc'))); }
+    catch (e) { $('cmtHead').textContent = 'Comments unavailable'; return; }
+    $('cmtHead').textContent = 'Comments (' + snap.size + ')';
+    snap.forEach(d => {
+      const c = d.data();
+      const row = document.createElement('div'); row.className = 'paste-item'; row.style.alignItems = 'flex-start';
+      const body = document.createElement('div'); body.style.flex = '1'; body.style.fontSize = '13px'; body.style.whiteSpace = 'pre-wrap'; body.style.wordBreak = 'break-word';
+      const who = document.createElement('b'); who.textContent = (c.author || 'anon') + ' '; who.style.color = 'var(--text)';
+      const when = document.createElement('span'); when.className = 'dt'; when.textContent = fmtDate(c.created) + '  ';
+      body.appendChild(who); body.appendChild(when); body.appendChild(document.createTextNode(c.text));
+      row.appendChild(body);
+      if (me && (me === c.uid || me === p.ownerUid)) {
+        const del = document.createElement('button'); del.className = 'mini-btn del'; del.textContent = 'delete';
+        del.addEventListener('click', async () => { del.disabled = true; try { await deleteDoc(doc(db, 'pastes', id, 'comments', d.id)); loadComments(); } catch (e) { del.textContent = 'failed'; } });
+        row.appendChild(del);
+      }
+      list.appendChild(row);
+    });
+  };
+  loadComments();
+  $('cmtSend').addEventListener('click', async () => {
+    const text = $('cmtText').value.trim(); if (!text) return;
+    $('cmtSend').disabled = true; $('cmtStatus').textContent = '';
+    try {
+      const u = await whenAuth();
+      await addDoc(collection(db, 'pastes', id, 'comments'), { text: text.slice(0, 1000), author: $('cmtAuthor').value.trim().slice(0, 40), created: Date.now(), uid: u.uid });
+      $('cmtText').value = ''; loadComments();
+    } catch (e) { $('cmtStatus').textContent = 'Could not post the comment.'; $('cmtStatus').className = 'status err'; }
+    $('cmtSend').disabled = false;
+  });
+  // version history (owner only, not for password pastes)
+  currentUser().then(u => {
+    if (!u || u.uid !== p.ownerUid || p.enc) return;
+    $('histBtn').classList.remove('hidden');
+    let open = false;
+    $('histBtn').addEventListener('click', async () => {
+      open = !open; $('histBox').classList.toggle('hidden', !open); if (!open) return;
+      const list = $('histList'); list.textContent = 'Loading…';
+      try {
+        const snap = await getDocs(query(collection(db, 'pastes', id, 'versions'), orderBy('saved', 'desc')));
+        list.textContent = '';
+        if (snap.empty) { list.innerHTML = '<div class="empty">No earlier versions. Edit the paste to start a history.</div>'; return; }
+        snap.forEach(d => {
+          const v = d.data();
+          const row = document.createElement('div'); row.className = 'paste-item';
+          const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = (v.name || 'untitled') + ' · ' + fmtSize(v.size || 0) + ' · saved ' + fmtDate(v.saved);
+          const view = document.createElement('button'); view.className = 'mini-btn'; view.textContent = 'view';
+          view.addEventListener('click', async () => { showCode(await unpackText(v.content, v.comp), { language: v.language }); $('metaLine').textContent = 'viewing an older version from ' + fmtDate(v.saved); });
+          const rest = document.createElement('button'); rest.className = 'mini-btn'; rest.textContent = 'restore';
+          rest.addEventListener('click', async () => {
+            if (!confirm('Restore this version? The current text is kept in history.')) return;
+            rest.disabled = true;
+            try {
+              const cur = (await getDoc(doc(db, 'pastes', id))).data();
+              await addDoc(collection(db, 'pastes', id, 'versions'), { content: cur.content, comp: cur.comp || 'none', name: cur.name || 'untitled', language: cur.language || 'plaintext', size: cur.size || 0, saved: Date.now() });
+              await updateDoc(doc(db, 'pastes', id), { content: v.content, comp: v.comp || 'none', name: v.name || 'untitled', language: v.language || 'plaintext', size: v.size || 0, edited: Date.now() });
+              location.reload();
+            } catch (e) { rest.textContent = 'failed'; }
+          });
+          const dif = document.createElement('button'); dif.className = 'mini-btn'; dif.textContent = 'diff';
+          dif.addEventListener('click', async () => {
+            const txt = await unpackText(v.content, v.comp);
+            showDiff(txt, p.content, fmtDate(v.saved));
+          });
+          row.appendChild(nm); row.appendChild(view); row.appendChild(dif); row.appendChild(rest); list.appendChild(row);
+        });
+      } catch (e) { list.textContent = 'Could not load history.'; }
+    });
+  });
+}
+
+// ---- code to image ----
+const KW = /\b(function|const|let|var|if|else|for|while|return|class|new|import|from|export|def|end|then|do|try|catch|await|async|public|private|static|void|int|string|bool|true|false|nil|null|None|True|False|print|echo|local|self|this)\b/;
+function drawCodeImage(text, name, lang) {
+  const lines = text.replace(/\t/g, '  ').split('\n').slice(0, 220);
+  const fs = 15, lh = 22, pad = 26, gut = 44, head = 46;
+  const probe = document.createElement('canvas').getContext('2d');
+  probe.font = fs + 'px "JetBrains Mono", ui-monospace, monospace';
+  let maxw = 0;
+  for (const l of lines) maxw = Math.max(maxw, probe.measureText(l).width);
+  const w = Math.min(Math.max(560, Math.ceil(maxw + gut + pad * 2)), 2000);
+  const h = head + pad * 2 + Math.max(lines.length, 1) * lh;
+  const c = document.createElement('canvas');
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  c.width = Math.floor(w * dpr); c.height = Math.floor(h * dpr);
+  c.style.width = w + 'px'; c.style.height = h + 'px';
+  const x = c.getContext('2d');
+  x.scale(dpr, dpr);
+  // background
+  const g = x.createLinearGradient(0, 0, w, h);
+  g.addColorStop(0, '#0b0f16'); g.addColorStop(1, '#0d1420');
+  x.fillStyle = g; x.fillRect(0, 0, w, h);
+  // header bar
+  x.fillStyle = '#111823'; x.fillRect(0, 0, w, head);
+  ['#ff5f57', '#febc2e', '#28c840'].forEach((col, i) => {
+    x.beginPath(); x.arc(20 + i * 20, head / 2, 6, 0, Math.PI * 2); x.fillStyle = col; x.fill();
+  });
+  x.font = '600 13px "JetBrains Mono", ui-monospace, monospace';
+  x.fillStyle = '#9fb0c8'; x.textBaseline = 'middle';
+  x.fillText((name || 'untitled').slice(0, 60), 92, head / 2 + 1);
+  x.font = '12px "JetBrains Mono", ui-monospace, monospace';
+  x.fillStyle = '#4d6079'; x.textAlign = 'right';
+  x.fillText('kode-hq.github.io/kode', w - 18, head / 2 + 1);
+  x.textAlign = 'left';
+  // code
+  x.font = fs + 'px "JetBrains Mono", ui-monospace, monospace';
+  x.textBaseline = 'alphabetic';
+  lines.forEach((line, i) => {
+    const y = head + pad + i * lh + fs;
+    x.fillStyle = '#3b4a60'; x.textAlign = 'right';
+    x.fillText(String(i + 1), gut - 12, y);
+    x.textAlign = 'left';
+    let cx = gut;
+    // tokenize: strings, comments, keywords, numbers, rest
+    const re = /("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`)|(\/\/.*$|#.*$|--.*$)|(\b\d+(?:\.\d+)?\b)|([A-Za-z_$][\w$]*)|(\s+)|([^\s])/g;
+    let m;
+    while ((m = re.exec(line)) && cx < w - pad) {
+      let col = '#c9d6e5';
+      if (m[1]) col = '#a5d6a7';
+      else if (m[2]) col = '#5c7285';
+      else if (m[3]) col = '#f0b37e';
+      else if (m[4] && KW.test(m[4])) col = '#7fb2f0';
+      else if (m[5]) col = '#c9d6e5';
+      const piece = m[0];
+      x.fillStyle = col;
+      x.fillText(piece, cx, y);
+      cx += x.measureText(piece).width;
+    }
+  });
+  return c;
+}
+function codeImageDownload(name, lang) {
+  const c = drawCodeImage(CUR, name, lang);
+  c.toBlob((blob) => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = ((name || 'kode').replace(/\.[^.]+$/, '') || 'kode') + '.png';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }, 'image/png');
+}
+
+function render(id, p, views) {
+  $('fname').textContent = p.name || 'untitled';
+  $('langBadge').textContent = p.language || 'plaintext';
+  const bits = [fmtSize(p.size || 0), fmtDate(p.created || Date.now()), views + (views === 1 ? ' view' : ' views')];
+  if (p.expires) bits.push(fmtLeft(p.expires));
+  if (p.enc) bits.push('locked');
+  if (p.edited) bits.push('edited');
+  $('metaLine').textContent = bits.join(' · ');
+  if (p.enc) $('rawBtn').classList.add('hidden'); else $('rawBtn').href = rawUrl(id);
+  $('imgBtn').onclick = () => codeImageDownload(p.name, p.language);
+  currentUser().then(u => {
+    if (!u || u.uid !== p.ownerUid) return;
+    const st = [];
+    st.push('created ' + fmtDate(p.created || Date.now()));
+    if (p.edited) st.push('last edited ' + fmtDate(p.edited));
+    st.push(views + (views === 1 ? ' view' : ' views'));
+    st.push(fmtSize(p.size || 0));
+    st.push(p.language || 'plaintext');
+    if (p.files && p.files.length > 1) st.push(p.files.length + ' files');
+    if (p.expires) st.push('expires ' + fmtDate(p.expires));
+    st.push(p.priv ? 'private' : 'public by link');
+    const el = $('statsLine'); el.textContent = 'Your paste: ' + st.join(' · '); el.classList.remove('hidden');
+  });
+
+  const codeEl = $('codeEl');
+  const lang = (p.language || 'plaintext');
+  if (window.hljs && lang !== 'plaintext' && hljs.getLanguage(lang)) {
+    try { codeEl.innerHTML = hljs.highlight(p.content, { language: lang, ignoreIllegals: true }).value; }
+    catch (e) { codeEl.textContent = p.content; }
+  } else {
+    codeEl.textContent = p.content;
+  }
+  codeEl.className = 'hljs language-' + lang;
+
+  const lines = p.content.split('\n').length;
+  let g = '';
+  for (let i = 1; i <= lines; i++) g += i + '\n';
+  $('vgutter').textContent = g;
+
+  $('pasteView').classList.remove('hidden');
+  setupExtras(id, p);
+
+  // multi-file pastes: tab bar
+  if (Array.isArray(p.files) && p.files.length > 1) {
+    const bar = $('fileTabs'); bar.textContent = ''; bar.classList.remove('hidden');
+    const tabs = p.files;
+    const pick = async (i) => {
+      const f = tabs[i];
+      const txt = i === 0 ? p.content : await unpackText(f.content, f.comp);
+      showCode(txt, { language: f.language });
+      $('fname').textContent = f.name || 'untitled';
+      $('langBadge').textContent = f.language || 'plaintext';
+      [...bar.children].forEach((b, j) => b.classList.toggle('active', j === i));
+      $('dlBtn').onclick = () => {
+        const blob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = f.name || 'paste.txt'; a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      };
+      $('copyBtn').onclick = (e) => copyText(txt, e.currentTarget);
+    };
+    tabs.forEach((f, i) => {
+      const b = document.createElement('button'); b.className = 'filetab'; b.textContent = f.name || 'file ' + (i + 1);
+      b.addEventListener('click', () => pick(i));
+      bar.appendChild(b);
+    });
+    pick(0);
+  }
+
+  // edit button, only on the device that created it
+  currentUser().then(u => {
+    if (u && u.uid === p.ownerUid) { $('editBtn').href = '/kode/?edit=' + id; $('editBtn').classList.remove('hidden'); }
+  });
+
+  $('copyBtn').addEventListener('click', e => copyText(p.content, e.currentTarget));
+  $('dlBtn').addEventListener('click', () => {
+    const blob = new Blob([p.content], { type: 'text/plain;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = p.name || 'paste.txt';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  });
+
+  // report
+  $('reportBtn').addEventListener('click', () => $('reportModal').classList.remove('hidden'));
+  $('reportCancel').addEventListener('click', () => $('reportModal').classList.add('hidden'));
+  $('reportSend').addEventListener('click', async () => {
+    const reason = $('reportReason').value.trim();
+    $('reportSend').disabled = true;
+    try {
+      await addDoc(collection(db, 'pastes', id, 'reports'), { reason: reason.slice(0, 500), created: Date.now() });
+      $('reportModal').classList.add('hidden');
+      $('reportBtn').innerHTML = 'Reported ✓';
+      $('reportBtn').disabled = true;
+    } catch (e) {
+      $('reportSend').disabled = false;
+      alert('Could not send the report. Try again later.');
+    }
+  });
+}
+initAds();
+</script>
+</body>
+</html>

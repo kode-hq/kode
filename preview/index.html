@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>(function(){var s=new URLSearchParams(location.search).get('s');if(/^[A-Za-z0-9]{4,32}$/.test(s||''))location.replace('/kode/s/'+s);})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kode | share code in seconds</title>
+<meta name="description" content="Paste code, get a link. Anyone with the link can read it. Free code sharing with raw links.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,500;0,700;0,800;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<meta name="theme-color" content="#07090d">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Kode">
+<meta property="og:title" content="Kode | share code in seconds">
+<meta property="og:description" content="Paste or upload code, get a link. Highlighted view, raw text, expiry and password options. Free.">
+<meta property="og:url" content="https://kode-hq.github.io/kode/">
+<meta property="og:image" content="https://kode-hq.github.io/kode/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Kode | share code in seconds">
+<meta name="twitter:description" content="Paste or upload code, get a link. Highlighted view, raw text, expiry and password options. Free.">
+<meta name="twitter:image" content="https://kode-hq.github.io/kode/og.png">
+</head>
+<body>
+<div class="glow"></div>
+<div class="wrap">
+  <nav>
+    <a class="logo" href="./">
+      <span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6l-5 6 5 6M16 6l5 6-5 6"/></svg></span>
+      Kode
+    </a>
+    <div class="links">
+      <a href="explore.html">explore</a><a href="search.html">search</a><a href="tools.html">tools</a><a href="#how">how it works</a><a href="#" id="acctLink" title="Sign in so your pastes follow your account">sign in</a>
+    </div>
+  </nav>
+
+  <div class="hero">
+    <h1>Share code in seconds.</h1>
+    <p>Paste your code or upload a file, get a link. Anyone with the link can read it, copy it, or fetch it raw. No account needed.</p>
+    <div class="feats">
+      <span class="chip"><b>public</b> by link</span>
+      <span class="chip"><b>raw</b> text links</span>
+      <span class="chip"><b>syntax</b> highlighting</span>
+      <span class="chip"><b>free</b> forever</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="toolbar">
+      <input type="text" id="nameInput" placeholder="filename (e.g. main.py)" maxlength="120" spellcheck="false">
+      <select id="langSelect"></select>
+      <label class="btn btn-ghost upl" for="fileInput">Upload file</label>
+      <button class="btn btn-ghost" id="addFileBtn" title="Add another file to this paste">+ file</button>
+      <button class="btn btn-ghost" id="gistBtn" title="Import a public GitHub gist">Import gist</button>
+      <input type="file" id="fileInput" hidden accept="text/*,.js,.mjs,.ts,.py,.lua,.html,.css,.json,.sh,.c,.h,.cpp,.cs,.java,.go,.rs,.php,.rb,.sql,.yml,.yaml,.md,.xml,.kt,.swift,.dart,.ini,.txt,.diff,.log,.csv">
+    </div>
+    <div class="toolbar" id="optsRow">
+      <select id="expSelect" title="Expiry">
+        <option value="never">never expires</option>
+        <option value="1h">expires in 1 hour</option>
+        <option value="1d">expires in 1 day</option>
+        <option value="1w">expires in 1 week</option>
+      </select>
+      <input type="password" id="pwInput" placeholder="password (optional)" maxlength="100" autocomplete="new-password">
+      <input type="text" id="vanityInput" placeholder="custom ID (optional)" maxlength="32" spellcheck="false" autocomplete="off">
+    </div>
+    <div class="toolbar" id="optsRow2" style="font-size:13px;color:var(--muted)">
+      <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="privChk"> private (only this device can open it)</label>
+      <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="listChk"> list on Explore</label>
+    </div>
+    <div class="editorbox">
+      <div class="gutter" id="gutter">1</div>
+      <textarea class="code" id="codeInput" placeholder="// paste your code here, or drop a file" spellcheck="false" maxlength="900000"></textarea>
+    </div>
+    <div id="extraFiles"></div>
+    <div class="count" id="charCount">0 chars</div>
+    <div class="actions-row">
+      <button class="btn btn-primary" id="saveBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 007.5.5l3-3a5 5 0 00-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 00-7.5-.5l-3 3a5 5 0 007 7l1.7-1.7"/></svg>
+        Create link
+      </button>
+      <span class="status" id="saveStatus"></span>
+    </div>
+    <div class="hint" style="margin-top:10px" id="pubHint">Anyone with the link can read this paste unless you set a password. Passwords encrypt the text in your browser, there is no recovery if you forget it.</div>
+  </div>
+
+  <div class="card hidden" id="resultCard">
+    <h2>Your links</h2>
+    <div class="lbl">View page</div>
+    <div class="linkrow">
+      <input type="text" id="viewLink" readonly>
+      <button class="btn btn-ghost" id="copyView">Copy</button>
+      <a class="btn btn-ghost" id="openView" target="_blank" rel="noopener">Open</a>
+    </div>
+    <div id="rawBlock">
+    <div class="lbl">Raw (plain text)</div>
+    <div class="linkrow">
+      <input type="text" id="rawLink" readonly>
+      <button class="btn btn-ghost" id="copyRaw">Copy</button>
+      <a class="btn btn-ghost" id="openRaw" target="_blank" rel="noopener">Open</a>
+    </div>
+    </div>
+    <div class="hint hidden" id="rawNote" style="margin-top:12px">Password-protected pastes have no raw link, the text is encrypted.</div>
+  </div>
+
+  <div class="card hidden" id="unlockCard">
+    <h2>Password needed</h2>
+    <div class="linkrow">
+      <input type="password" id="unlockPw" placeholder="password" autocomplete="off" style="color:var(--text)">
+      <button class="btn btn-ghost" id="unlockBtn">Unlock to edit</button>
+    </div>
+    <div class="status" id="unlockStatus" style="margin-top:8px"></div>
+  </div>
+
+  <div class="card" id="mineCard">
+    <h2>Your pastes on this device</h2>
+    <input type="text" id="searchBox" placeholder="search your pastes (names and text)" spellcheck="false" style="width:100%;margin-bottom:12px">
+    <div id="searchResults" class="hidden"></div>
+    <div id="mineList"><div class="empty">Nothing yet. Create your first paste above.</div></div>
+  </div>
+
+  <div class="card" id="snipCard">
+    <h2>Snippet library</h2>
+    <div style="font-size:13px;color:var(--muted);margin-bottom:10px">Reusable bits you keep on this device. Save what is in the editor, or load a saved one back into it.</div>
+    <div class="actions-row" style="margin-bottom:12px">
+      <button class="btn btn-ghost" id="snipSave">Save current as snippet</button>
+      <input type="text" id="snipName" placeholder="snippet name" maxlength="60" spellcheck="false" style="max-width:200px">
+    </div>
+    <div id="snipList"><div class="empty">No snippets saved yet.</div></div>
+  </div>
+
+  <div class="card" id="toolsCard">
+    <h2>Dev tools</h2>
+    <div style="font-size:13px;color:var(--muted);line-height:1.8">JSON formatter, Base64, QR codes, regex tester and a color palette tool. They run in your browser.</div>
+    <div class="actions-row" style="margin-top:12px">
+      <a class="btn btn-ghost" href="tools.html#json">JSON</a>
+      <a class="btn btn-ghost" href="tools.html#b64">Base64</a>
+      <a class="btn btn-ghost" href="tools.html#qr">QR code</a>
+      <a class="btn btn-ghost" href="tools.html#re">Regex</a>
+      <a class="btn btn-ghost" href="tools.html#col">Color</a>
+    </div>
+  </div>
+
+  <div data-ad-slot="home"></div>
+  <div class="card" id="how">
+    <h2>How it works</h2>
+    <div style="font-size:13px;color:var(--muted);line-height:1.8">
+      <p>1. Paste code, type it, or upload a text or code file from your device (up to about 900 KB). Pick a language or let it auto-detect from the filename.</p>
+      <p>2. Hit <b style="color:var(--text)">Create link</b>. You get two URLs: a view page with syntax highlighting, and a raw URL that returns the exact text.</p>
+      <p>3. Share either link. Reading needs no account. Pick an expiry (1 hour, 1 day, 1 week or never) and an optional password. You can edit or delete your pastes from the device that made them.</p>
+      <p>4. Create pastes from a script: <b style="color:var(--text)">curl -L -d "content=hello" -d "name=hi.txt" &lt;API URL&gt;</b> (see the README).</p>
+    </div>
+  </div>
+
+  <footer>Kode · public code sharing</footer>
+</div>
+
+<script type="module">
+import { db, auth, whenAuth, currentUser, doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, query, where, addDoc, newId, viewUrl, rawUrl, fmtDate, fmtLeft, EXPIRY, encryptText, decryptText, packText, unpackText, LANGS, langFromName, copyText, BASE, initAds, linkGoogle, finishGoogleSignIn, signOutNow, isGoogleUser } from './common.js';
+
+const $ = id => document.getElementById(id);
+const codeInput = $('codeInput'), gutter = $('gutter'), langSelect = $('langSelect');
+const editId = new URLSearchParams(location.search).get('edit');
+let editPw = null, editEnc = false;
+
+for (const l of LANGS) {
+  const o = document.createElement('option');
+  o.value = l; o.textContent = l === 'auto' ? 'auto-detect' : l;
+  langSelect.appendChild(o);
+}
+
+function syncGutter() {
+  const lines = codeInput.value.split('\n').length;
+  let s = '';
+  for (let i = 1; i <= lines; i++) s += i + '\n';
+  gutter.textContent = s;
+  $('charCount').textContent = codeInput.value.length.toLocaleString() + ' chars';
+}
+codeInput.addEventListener('input', syncGutter);
+codeInput.addEventListener('scroll', () => { gutter.scrollTop = codeInput.scrollTop; });
+// ---- editor behaviour: auto-indent, bracket pairs, block indent, comment toggle ----
+const PAIRS = { '(': ')', '[': ']', '{': '}', '"': '"', "'": "'", '`': '`' };
+function commentMark() {
+  const l = langSelect.value;
+  return ['python', 'bash', 'yaml', 'ini', 'ruby'].includes(l) ? '# ' : (l === 'sql' || l === 'lua' ? '-- ' : '// ');
+}
+function attachEditor(el) {
+  el.addEventListener('keydown', e => {
+    const mod = e.ctrlKey || e.metaKey;
+    const val = el.value, a = el.selectionStart, b = el.selectionEnd;
+
+    if (mod && (e.key === 's' || e.key === 'S')) { e.preventDefault(); $('saveBtn').click(); return; }
+    if (mod && e.key === '/') {
+      e.preventDefault();
+      const start = val.lastIndexOf('\n', a - 1) + 1;
+      const end = b === a ? val.indexOf('\n', a) : b;
+      const stop = end === -1 ? val.length : end;
+      const block = val.slice(start, stop);
+      const mark = commentMark();
+      const lines = block.split('\n');
+      const allCommented = lines.every(l => !l.trim() || l.trimStart().startsWith(mark.trim()));
+      const out = lines.map(l => {
+        if (!l.trim()) return l;
+        if (allCommented) { const i = l.indexOf(mark.trim()); return l.slice(0, i) + l.slice(i + mark.length); }
+        return mark + l;
+      }).join('\n');
+      el.setRangeText(out, start, stop, 'select');
+      return;
+    }
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      const multi = val.slice(a, b).includes('\n');
+      if (multi || e.shiftKey) {
+        const start = val.lastIndexOf('\n', a - 1) + 1;
+        const nl = val.indexOf('\n', b === a ? a : b - 1);
+        const stop = nl === -1 ? val.length : nl;
+        const lines = val.slice(start, stop).split('\n');
+        const out = lines.map(l => e.shiftKey ? l.replace(/^ {1,2}/, '') : (l.length ? '  ' + l : l)).join('\n');
+        el.setRangeText(out, start, stop, 'select');
+      } else {
+        el.setRangeText('  ', a, b, 'end');
+      }
+      if (el === codeInput) syncGutter();
+      return;
+    }
+    if (e.key === 'Enter') {
+      const ls = val.lastIndexOf('\n', a - 1) + 1;
+      const line = val.slice(ls, a);
+      const ind = (line.match(/^[ \t]*/) || [''])[0];
+      const opens = /[{\[(:]\s*$/.test(line);
+      const next = val.slice(a, a + 1);
+      e.preventDefault();
+      if (opens && (next === '}' || next === ']' || next === ')')) {
+        const inner = ind + '  ', outer = ind;
+        el.setRangeText('\n' + inner + '\n' + outer, a, b, 'end');
+        el.setSelectionRange(a + 1 + inner.length, a + 1 + inner.length);
+      } else {
+        el.setRangeText('\n' + ind + (opens ? '  ' : ''), a, b, 'end');
+      }
+      if (el === codeInput) syncGutter();
+      return;
+    }
+    if (PAIRS[e.key] && a === b) {
+      const next = val.slice(a, a + 1);
+      if ((e.key === '"' || e.key === "'" || e.key === '`') && next === e.key) {
+        e.preventDefault(); el.setSelectionRange(a + 1, a + 1); return;
+      }
+      if (!next || /[\s)\]},;]/.test(next)) {
+        e.preventDefault();
+        el.setRangeText(e.key + PAIRS[e.key], a, b, 'end');
+        el.setSelectionRange(a + 1, a + 1);
+        return;
+      }
+    }
+    if (['}', ']', ')'].includes(e.key) && a === b && val.slice(a, a + 1) === e.key) {
+      e.preventDefault(); el.setSelectionRange(a + 1, a + 1);
+    }
+  });
+  el.addEventListener('keyup', () => { if (el === codeInput) showCaret(); });
+  el.addEventListener('click', () => { if (el === codeInput) showCaret(); });
+}
+function showCaret() {
+  const pos = codeInput.selectionStart;
+  const upto = codeInput.value.slice(0, pos);
+  const ln = upto.split('\n').length;
+  const col = pos - upto.lastIndexOf('\n');
+  $('charCount').textContent = 'Ln ' + ln + ', Col ' + col + ' · ' + codeInput.value.length.toLocaleString() + ' chars';
+}
+attachEditor(codeInput);
+syncGutter();
+
+function setStatus(msg, cls) { const el = $('saveStatus'); el.textContent = msg; el.className = 'status ' + (cls || ''); }
+
+// upload from device
+async function loadFile(f) {
+  if (!f) return;
+  if (f.size > 900000) { setStatus('File too big (max about 900 KB)', 'err'); return; }
+  const text = await f.text();
+  if (text.includes('\u0000') || text.includes('\ufffd')) { setStatus('Binary files are not supported, text and code only', 'err'); return; }
+  codeInput.value = text;
+  if (!$('nameInput').value) $('nameInput').value = f.name.slice(0, 120);
+  syncGutter(); setStatus('Loaded ' + f.name + ', hit ' + $('saveBtn').textContent.trim(), 'ok');
+}
+$('fileInput').addEventListener('change', e => { loadFile(e.target.files[0]); e.target.value = ''; });
+['dragover','drop'].forEach(ev => document.addEventListener(ev, e => {
+  if (!e.dataTransfer || !e.dataTransfer.files.length) return;
+  e.preventDefault(); if (ev === 'drop') loadFile(e.dataTransfer.files[0]);
+}));
+
+// ---- extra files (multi-file pastes) ----
+const extraWrap = $('extraFiles');
+function addFileBlock(name, text, lang) {
+  const box = document.createElement('div');
+  box.className = 'extra-file';
+  box.innerHTML = '<div class="toolbar ef-head">' +
+    '<input type="text" class="ef-name" placeholder="filename" maxlength="120" spellcheck="false">' +
+    '<select class="ef-lang"></select>' +
+    '<button class="btn btn-ghost ef-del" type="button">remove</button></div>' +
+    '<div class="editorbox"><textarea class="code ef-code" spellcheck="false" maxlength="900000" placeholder="// file contents"></textarea></div>';
+  const sel = box.querySelector('.ef-lang');
+  for (const l of LANGS) { const o = document.createElement('option'); o.value = l; o.textContent = l === 'auto' ? 'auto-detect' : l; sel.appendChild(o); }
+  box.querySelector('.ef-name').value = name || '';
+  box.querySelector('.ef-code').value = text || '';
+  sel.value = LANGS.includes(lang) ? lang : (lang ? 'auto' : 'auto');
+  box.querySelector('.ef-del').addEventListener('click', () => box.remove());
+  attachEditor(box.querySelector('.ef-code'));
+  extraWrap.appendChild(box);
+  return box;
+}
+function readExtras() {
+  return [...extraWrap.querySelectorAll('.extra-file')].map(b => ({
+    name: (b.querySelector('.ef-name').value || '').trim().slice(0, 120),
+    lang: b.querySelector('.ef-lang').value,
+    content: b.querySelector('.ef-code').value
+  })).filter(f => f.content.trim());
+}
+$('addFileBtn').addEventListener('click', () => { const b = addFileBlock('', '', 'auto'); b.querySelector('.ef-name').focus(); });
+
+// ---- Gist import ----
+$('gistBtn').addEventListener('click', async () => {
+  const raw = prompt('Paste a public gist URL or ID (e.g. https://gist.github.com/user/abc123)');
+  if (!raw) return;
+  const m = raw.trim().match(/([0-9a-f]{5,64})/i);
+  if (!m) { setStatus('That does not look like a gist link', 'err'); return; }
+  setStatus('Importing gist…');
+  try {
+    const res = await fetch('https://api.github.com/gists/' + m[1], { headers: { Accept: 'application/vnd.github+json' } });
+    if (!res.ok) throw new Error(res.status === 404 ? 'gist not found (it must be public)' : 'GitHub said ' + res.status);
+    const g = await res.json();
+    const files = Object.values(g.files || {}).filter(f => typeof f.content === 'string' || f.raw_url);
+    if (!files.length) throw new Error('that gist has no text files');
+    if (files.length > 20) throw new Error('that gist has more than 20 files');
+    let total = 0;
+    const got = [];
+    for (const f of files) {
+      let text = f.content;
+      if (typeof text !== 'string' && f.raw_url) { const r2 = await fetch(f.raw_url); text = await r2.text(); }
+      text = text || '';
+      total += new TextEncoder().encode(text).length;
+      got.push({ name: f.filename || 'file', text, lang: langFromName(f.filename || '') });
+    }
+    if (total > 880000) throw new Error('that gist is too big for one paste (max about 900 KB)');
+    extraWrap.textContent = '';
+    const first = got[0];
+    codeInput.value = first.text; syncGutter();
+    $('nameInput').value = first.name.slice(0, 120);
+    const lo = [...langSelect.options].find(o => o.value === first.lang); if (lo) langSelect.value = first.lang;
+    got.slice(1).forEach(f => addFileBlock(f.name, f.text, f.lang));
+    setStatus('Imported ' + got.length + ' file' + (got.length === 1 ? '' : 's') + ' from gist ' + m[1].slice(0, 12) + ', hit Create link to publish', 'ok');
+  } catch (e) {
+    setStatus('Gist import failed: ' + (e.message || 'unknown error'), 'err');
+  }
+});
+
+// ---- snippet library (localStorage, this device only) ----
+const SNIP_KEY = 'kode.snippets';
+function loadSnips() { try { return JSON.parse(localStorage.getItem(SNIP_KEY) || '[]'); } catch (e) { return []; } }
+function saveSnips(list) { try { localStorage.setItem(SNIP_KEY, JSON.stringify(list.slice(0, 200))); } catch (e) { setStatus('Could not save the snippet, storage is full', 'err'); } }
+function renderSnips() {
+  const list = $('snipList'), items = loadSnips();
+  list.textContent = '';
+  if (!items.length) { list.innerHTML = '<div class="empty">No snippets saved yet.</div>'; return; }
+  items.forEach((sn, i) => {
+    const row = document.createElement('div'); row.className = 'paste-item';
+    const nm = document.createElement('div'); nm.className = 'nm';
+    nm.textContent = (sn.name || 'snippet') + ' · ' + (sn.lang || 'plaintext') + ' · ' + sn.text.length.toLocaleString() + ' chars';
+    const load = document.createElement('button'); load.className = 'mini-btn'; load.textContent = 'load';
+    load.addEventListener('click', () => {
+      codeInput.value = sn.text; syncGutter();
+      if (sn.name) $('nameInput').value = sn.name.slice(0, 120);
+      const opt = [...langSelect.options].find(o => o.value === sn.lang); if (opt) langSelect.value = sn.lang;
+      setStatus('Loaded snippet ' + (sn.name || ''), 'ok');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+    const del = document.createElement('button'); del.className = 'mini-btn del'; del.textContent = 'delete';
+    del.addEventListener('click', () => { const l = loadSnips(); l.splice(i, 1); saveSnips(l); renderSnips(); });
+    row.appendChild(nm); row.appendChild(load); row.appendChild(del); list.appendChild(row);
+  });
+}
+$('snipSave').addEventListener('click', () => {
+  const text = codeInput.value;
+  if (!text.trim()) { setStatus('Nothing in the editor to save', 'err'); return; }
+  const name = ($('snipName').value || $('nameInput').value || 'snippet').trim().slice(0, 60);
+  let lang = langSelect.value; if (lang === 'auto') lang = langFromName($('nameInput').value || '');
+  const list = loadSnips();
+  list.unshift({ name, lang, text, when: Date.now() });
+  saveSnips(list); renderSnips(); $('snipName').value = '';
+  setStatus('Snippet saved on this device', 'ok');
+});
+renderSnips();
+
+function showResult(id, enc) {
+  const v = viewUrl(id), r = rawUrl(id);
+  $('viewLink').value = v; $('rawLink').value = r;
+  $('openView').href = v; $('openRaw').href = r;
+  $('rawBlock').classList.toggle('hidden', !!enc);
+  $('rawNote').classList.toggle('hidden', !enc);
+  $('resultCard').classList.remove('hidden');
+  $('resultCard').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+// ---- save (create or edit) ----
+$('saveBtn').addEventListener('click', async () => {
+  const content = codeInput.value;
+  if (!content.trim()) { setStatus('Paste some code first', 'err'); return; }
+  const btn = $('saveBtn');
+  btn.disabled = true;
+  setStatus('Saving…');
+  try {
+    const name = $('nameInput').value.trim().slice(0, 120);
+    let lang = langSelect.value;
+    if (lang === 'auto') lang = langFromName(name);
+    const size = new TextEncoder().encode(content).length;
+
+    if (editId) {
+      const user = await currentUser();
+      const fields = { name: name || 'untitled', language: lang, size, edited: Date.now() };
+      const ex = readExtras();
+      if (ex.length) {
+        if (editEnc) throw new Error('password pastes are single-file');
+        const p3 = await packText(content);
+        const packed = [];
+        for (const f of ex) {
+          const p2 = await packText(f.content);
+          packed.push({ name: f.name || 'untitled', language: f.lang === 'auto' ? langFromName(f.name) : f.lang, content: p2.content, comp: p2.comp, size: new TextEncoder().encode(f.content).length });
+        }
+        fields.files = [{ name: fields.name, language: lang, content: p3.content, comp: p3.comp, size }, ...packed];
+      } else fields.files = [];
+      const pk = await packText(content);
+      fields.comp = pk.comp;
+      if (!editEnc) {
+        try {
+          const oldSnap = await getDoc(doc(db, 'pastes', editId));
+          const o = oldSnap.data();
+          await addDoc(collection(db, 'pastes', editId, 'versions'), { content: o.content, comp: o.comp || 'none', name: o.name || 'untitled', language: o.language || 'plaintext', size: o.size || 0, saved: Date.now() });
+        } catch (e) { console.error('version not saved', e); }
+      }
+      if (editEnc) {
+        const e = await encryptText(pk.content, editPw);
+        fields.content = e.content; fields.crypt = e.crypt;
+      } else fields.content = pk.content;
+      if (!user) throw new Error('not the owner');
+      await updateDoc(doc(db, 'pastes', editId), fields);
+      showResult(editId, editEnc);
+      setStatus('Changes saved', 'ok');
+      saveMine(loadMine().map(x => x.id === editId ? { ...x, name: name || 'untitled', lang } : x));
+      renderMine();
+      return;
+    }
+
+    const user = await whenAuth();
+    const pw = $('pwInput').value;
+    const ttl = EXPIRY[$('expSelect').value] || 0;
+    const expires = ttl ? Date.now() + ttl : 0;
+    const vanity = $('vanityInput').value.trim();
+    if (vanity && !/^[A-Za-z0-9]{4,32}$/.test(vanity)) throw new Error('custom ID: 4 to 32 letters or digits');
+    let id = vanity || newId(8);
+    if (vanity) {
+      let taken = false;
+      try { taken = (await getDoc(doc(db, 'pastes', vanity))).exists(); } catch (e) { taken = true; }
+      if (taken) throw new Error('that custom ID is taken');
+    }
+    const priv = $('privChk').checked, listed = $('listChk').checked && !priv && !pw;
+    const extras = readExtras();
+    if (extras.length && pw) throw new Error('password pastes are single-file, remove the password or the extra files');
+    if (extras.length) {
+      const tot = extras.reduce((a, f) => a + new TextEncoder().encode(f.content).length, size);
+      if (tot > 900000) throw new Error('all files together are limited to about 900 KB');
+    }
+    const pk = await packText(content);
+    const data = { content: pk.content, comp: pk.comp, language: lang, name: name || 'untitled', ownerUid: user.uid, created: Date.now(), size, expires, views: 0 };
+    if (extras.length) {
+      const packed = [];
+      for (const f of extras) {
+        const p2 = await packText(f.content);
+        packed.push({ name: f.name || 'untitled', language: f.lang === 'auto' ? langFromName(f.name) : f.lang, content: p2.content, comp: p2.comp, size: new TextEncoder().encode(f.content).length });
+      }
+      data.files = [{ name: data.name, language: lang, content: pk.content, comp: pk.comp, size }, ...packed];
+    }
+    if (priv) data.priv = true;
+    if (pw) {
+      if (size > 600000) throw new Error('password pastes are limited to about 600 KB');
+      const e = await encryptText(pk.content, pw);
+      data.content = e.content; data.crypt = e.crypt; data.enc = true;
+    }
+    await setDoc(doc(db, 'pastes', id), data);
+    if (listed) {
+      try { await setDoc(doc(db, 'explore', id), { name: data.name, language: lang, created: data.created, size, expires, ownerUid: user.uid }); }
+      catch (e) { console.error('explore listing failed', e); }
+    }
+    showResult(id, !!pw);
+    setStatus('Saved', 'ok');
+    addMine({ id, name: name || 'untitled', lang, when: Date.now(), uid: user.uid, exp: expires, enc: !!pw, priv });
+    codeInput.value = ''; $('nameInput').value = ''; $('pwInput').value = ''; $('vanityInput').value = ''; extraWrap.textContent = ''; syncGutter();
+  } catch (e) {
+    console.error(e);
+    setStatus('Failed to save: ' + (e.message || e.code || 'unknown error'), 'err');
+  } finally { btn.disabled = false; }
+});
+
+$('copyView').addEventListener('click', e => copyText($('viewLink').value, e.currentTarget));
+$('copyRaw').addEventListener('click', e => copyText($('rawLink').value, e.currentTarget));
+
+// ---- edit mode ----
+async function startEdit() {
+  $('optsRow').classList.add('hidden'); $('optsRow2').classList.add('hidden');
+  $('saveBtn').lastChild.textContent = ' Save changes';
+  $('pubHint').textContent = 'Editing keeps the same link. Expiry and password cannot be changed.';
+  document.title = 'Edit · Kode';
+  codeInput.disabled = true; $('nameInput').disabled = true; $('saveBtn').disabled = true;
+  try {
+    const user = await currentUser();
+    const snap = await getDoc(doc(db, 'pastes', editId)).catch(() => null);
+    if (!snap || !snap.exists()) { setStatus('This paste does not exist or has expired.', 'err'); return; }
+    const p = snap.data();
+    if (!user || user.uid !== p.ownerUid) { setStatus('You can only edit a paste from the device that created it.', 'err'); return; }
+    if (!LANGS.includes(p.language)) { const o = document.createElement('option'); o.value = o.textContent = p.language; langSelect.appendChild(o); }
+    langSelect.value = p.language || 'plaintext';
+    $('nameInput').value = p.name === 'untitled' ? '' : (p.name || '');
+    const open = text => { codeInput.value = text; syncGutter(); codeInput.disabled = false; $('nameInput').disabled = false; $('saveBtn').disabled = false; setStatus('Editing ' + (p.name || 'paste'), 'ok'); };
+    if (p.enc) {
+      editEnc = true;
+      $('unlockCard').classList.remove('hidden');
+      const go = async () => {
+        try { const t = await unpackText(await decryptText(p.content, p.crypt, $('unlockPw').value), p.comp); editPw = $('unlockPw').value; $('unlockCard').classList.add('hidden'); open(t); }
+        catch (e) { $('unlockStatus').textContent = 'Wrong password'; $('unlockStatus').className = 'status err'; }
+      };
+      $('unlockBtn').addEventListener('click', go);
+      $('unlockPw').addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+    } else open(await unpackText(p.content, p.comp));
+    if (Array.isArray(p.files) && p.files.length > 1) {
+      extraWrap.textContent = '';
+      for (const f of p.files.slice(1)) addFileBlock(f.name, await unpackText(f.content, f.comp), f.language);
+    }
+  } catch (e) { console.error(e); setStatus('Could not load the paste.', 'err'); }
+}
+
+// ---- my pastes (this device) ----
+const KEY = 'linkbox_mine';
+function loadMine() { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } }
+function saveMine(list) { localStorage.setItem(KEY, JSON.stringify(list.slice(0, 50))); }
+function addMine(item) { const l = loadMine(); l.unshift(item); saveMine(l); renderMine(); }
+
+async function renderMine() {
+  const list = loadMine();
+  const box = $('mineList');
+  if (!list.length) { box.innerHTML = '<div class="empty">Nothing yet. Create your first paste above.</div>'; return; }
+  box.innerHTML = '';
+  let me = null;
+  try { me = (await currentUser() || await whenAuth()).uid; } catch (e) {}
+  for (const p of list) {
+    const expired = p.exp && p.exp < Date.now();
+    const row = document.createElement('div');
+    row.className = 'paste-item';
+    const nm = document.createElement('div'); nm.className = 'nm';
+    const a = document.createElement('a'); a.href = viewUrl(p.id); a.textContent = p.name; a.target = '_blank'; a.rel = 'noopener';
+    if (expired) a.style.opacity = '.5';
+    nm.appendChild(a);
+    const dt = document.createElement('div'); dt.className = 'dt';
+    dt.textContent = fmtDate(p.when) + (p.exp ? ' · ' + fmtLeft(p.exp) : '') + (p.enc ? ' · locked' : '') + (p.priv ? ' · private' : '');
+    row.appendChild(nm);
+    const rep = document.createElement('div'); rep.className = 'rep'; rep.id = 'rep-' + p.id;
+    row.appendChild(rep);
+    row.appendChild(dt);
+    if (me && p.uid === me) {
+      if (!expired) {
+        const ed = document.createElement('a');
+        ed.className = 'mini-btn'; ed.textContent = 'edit'; ed.href = BASE + '/?edit=' + p.id; ed.style.textDecoration = 'none';
+        row.appendChild(ed);
+      }
+      const del = document.createElement('button');
+      del.className = 'mini-btn del'; del.textContent = 'delete';
+      del.addEventListener('click', async () => {
+        if (!confirm('Delete "' + p.name + '" forever?')) return;
+        del.disabled = true; del.textContent = '…';
+        try {
+          await deleteDoc(doc(db, 'explore', p.id)).catch(() => {});
+          await deleteDoc(doc(db, 'pastes', p.id));
+          saveMine(loadMine().filter(x => x.id !== p.id));
+          renderMine();
+        } catch (e) { del.textContent = 'failed'; setTimeout(renderMine, 1500); }
+      });
+      row.appendChild(del);
+      if (!expired) getDocs(collection(db, 'pastes', p.id, 'reports')).then(snap => {
+        if (snap.size > 0) rep.textContent = '⚑ ' + snap.size + ' report' + (snap.size > 1 ? 's' : '');
+      }).catch(() => {});
+    }
+    box.appendChild(row);
+  }
+}
+renderMine();
+
+// ---- account (optional Google sign-in; links the device account so pastes survive) ----
+async function paintAccount(u) {
+  const el = $('acctLink');
+  if (!el) return;
+  if (isGoogleUser(u)) {
+    el.textContent = (u.email || 'signed in').split('@')[0] + ' · sign out';
+    el.onclick = async (e) => { e.preventDefault(); await signOutNow(); location.reload(); };
+  } else {
+    el.textContent = 'sign in';
+    el.onclick = async (e) => { e.preventDefault(); setStatus('Taking you to Google…'); try { await linkGoogle(); } catch (err) { setStatus('Sign-in could not start: ' + (err.code || err.message || 'unknown'), 'err'); } };
+  }
+}
+finishGoogleSignIn().then(() => currentUser()).then(u => {
+  if (isGoogleUser(u)) setStatus('Signed in as ' + u.email + '. Your pastes on this device stay yours.', 'ok');
+  paintAccount(u);
+}).catch(() => paintAccount(null));
+
+// ---- search across my pastes (this device's pastes, searched in the browser) ----
+let myAll = null, searchTimer = null;
+async function loadMyAll() {
+  if (myAll) return myAll;
+  const u = await whenAuth();
+  const snap = await getDocs(query(collection(db, 'pastes'), where('ownerUid', '==', u.uid)));
+  myAll = [];
+  for (const d of snap.docs) {
+    const p = d.data();
+    let text = '';
+    if (!p.enc) { try { text = await unpackText(p.content, p.comp); } catch (e) {} }
+    myAll.push({ id: d.id, name: p.name || 'untitled', lang: p.language, text, enc: !!p.enc, priv: !!p.priv, created: p.created || 0 });
+  }
+  myAll.sort((a, b) => b.created - a.created);
+  return myAll;
+}
+$('searchBox').addEventListener('input', () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(async () => {
+    const q = $('searchBox').value.trim().toLowerCase();
+    const box = $('searchResults');
+    if (!q) { box.classList.add('hidden'); $('mineList').classList.remove('hidden'); return; }
+    box.classList.remove('hidden'); $('mineList').classList.add('hidden');
+    box.textContent = 'Searching…';
+    let all;
+    try { all = await loadMyAll(); } catch (e) { box.textContent = 'Search failed.'; return; }
+    const hits = all.filter(p => p.name.toLowerCase().includes(q) || p.text.toLowerCase().includes(q));
+    box.innerHTML = '';
+    if (!hits.length) { box.innerHTML = '<div class="empty">No matches. Password pastes are searched by name only.</div>'; return; }
+    for (const p of hits.slice(0, 50)) {
+      const row = document.createElement('div'); row.className = 'paste-item';
+      const nm = document.createElement('div'); nm.className = 'nm';
+      const a = document.createElement('a'); a.href = viewUrl(p.id); a.textContent = p.name; a.target = '_blank'; a.rel = 'noopener';
+      nm.appendChild(a);
+      const i = p.text.toLowerCase().indexOf(q);
+      const dt = document.createElement('div'); dt.className = 'dt';
+      dt.textContent = i >= 0 ? p.text.slice(Math.max(0, i - 20), i + 40).replace(/\s+/g, ' ') : (p.enc ? 'locked' : 'name match');
+      row.appendChild(nm); row.appendChild(dt); box.appendChild(row);
+    }
+  }, 250);
+});
+if (editId) startEdit();
+initAds();
+</script>
+</body>
+</html>
