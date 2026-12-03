@@ -1,4 +1,4 @@
-# LinkBox
+# Kode
 
 Public code sharing. Paste code, get a view link and a raw link.
 
