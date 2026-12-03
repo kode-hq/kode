@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LinkBox - ارفع ملفك وخد رابطه</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, 'Segoe UI', Tahoma, sans-serif; background:#0d1117; color:#e6edf3; min-height:100vh; }
+  .wrap { max-width:640px; margin:0 auto; padding:24px 16px 64px; }
+  h1 { font-size:1.5rem; margin:0 0 4px; }
+  .sub { color:#8b949e; font-size:.9rem; margin-bottom:24px; }
+  .card { background:#161b22; border:1px solid #30363d; border-radius:12px; padding:18px; margin-bottom:16px; }
+  label { display:block; font-size:.85rem; color:#8b949e; margin:12px 0 6px; }
+  input[type=text], input[type=password], textarea {
+    width:100%; background:#0d1117; color:#e6edf3; border:1px solid #30363d; border-radius:8px;
+    padding:10px 12px; font-size:.95rem; font-family:inherit;
+  }
+  textarea { min-height:140px; resize:vertical; direction:ltr; text-align:left; font-family:ui-monospace,monospace; }
+  input[type=file] { width:100%; color:#8b949e; font-size:.85rem; }
+  .or { text-align:center; color:#484f58; font-size:.8rem; margin:14px 0 0; }
+  button.primary {
+    width:100%; margin-top:18px; background:#238636; color:#fff; border:none; border-radius:8px;
+    padding:12px; font-size:1rem; font-weight:600; cursor:pointer;
+  }
+  button.primary:disabled { background:#21262d; color:#8b949e; cursor:default; }
+  button.ghost { background:#21262d; color:#e6edf3; border:1px solid #30363d; border-radius:8px; padding:8px 14px; font-size:.85rem; cursor:pointer; }
+  .result { display:none; }
+  .linkrow { display:flex; gap:8px; direction:ltr; }
+  .linkrow input { flex:1; background:#0d1117; border:1px solid #30363d; border-radius:8px; color:#58a6ff; padding:10px; font-size:.85rem; }
+  .status { font-size:.85rem; margin-top:12px; min-height:1.2em; }
+  .err { color:#f85149; }
+  .ok { color:#3fb950; }
+  .fileview { direction:ltr; text-align:left; }
+  pre.code { background:#0d1117; border:1px solid #30363d; border-radius:8px; padding:12px; overflow:auto; max-height:50vh; font-size:.8rem; white-space:pre-wrap; word-break:break-all; }
+  .meta { color:#8b949e; font-size:.8rem; margin-bottom:12px; direction:ltr; text-align:left; }
+  .actions { display:flex; gap:8px; margin-top:14px; }
+  .hidden { display:none !important; }
+  .note { color:#8b949e; font-size:.78rem; margin-top:10px; line-height:1.6; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>LinkBox</h1>
+  <div class="sub">ارفع ملف أو كود، يتخزن مشفر، وييجيلك رابطه على طول.</div>
+
+  <!-- Upload view -->
+  <div id="uploadView">
+    <div class="card">
+      <label>ملف من جهازك (حد أقصى 600 ك.ب)</label>
+      <input type="file" id="fileInput">
+      <div class="or">أو</div>
+      <label>الصق الكود / النص هنا</label>
+      <textarea id="textInput" placeholder="Paste code or text here..."></textarea>
+      <label>اسم الملف (لو بتكتب كود)</label>
+      <input type="text" id="nameInput" placeholder="script.lua">
+      <label>كلمة سر للملف (اختياري - من غيرها أي حد معاه الرابط يفتحه)</label>
+      <input type="password" id="passInput" placeholder="اختياري">
+      <button class="primary" id="uploadBtn">ارفع واديني الرابط</button>
+      <div class="status" id="uploadStatus"></div>
+    </div>
+
+    <div class="card result" id="resultCard">
+      <label>رابط الملف</label>
+      <div class="linkrow">
+        <input type="text" id="linkOut" readonly>
+        <button class="ghost" id="copyBtn">نسخ</button>
+      </div>
+      <div class="note">الملف متخزن مشفر. مفتاح فك التشفير جوا الرابط نفسه، فاللي معاه الرابط الكامل بس هو اللي يقدر يقراه. لو حطيت كلمة سر، محتاجها كمان.</div>
+    </div>
+
+    <div class="card" id="historyCard">
+      <label>آخر روابطك (على الجهاز ده بس)</label>
+      <div id="historyList" style="direction:ltr;font-size:.8rem;"></div>
+    </div>
+  </div>
+
+  <!-- Viewer view -->
+  <div id="viewerView" class="hidden">
+    <div class="card fileview">
+      <div class="meta" id="fileMeta"></div>
+      <div id="passPrompt" class="hidden">
+        <label>الملف ده محمي بكلمة سر</label>
+        <input type="password" id="viewPass" placeholder="كلمة السر">
+        <button class="primary" id="unlockBtn">افتح</button>
+      </div>
+      <div class="status" id="viewStatus"></div>
+      <pre class="code hidden" id="fileText"></pre>
+      <div class="actions hidden" id="fileActions">
+        <button class="ghost" id="downloadBtn">تحميل الملف</button>
+        <button class="ghost" id="copyTextBtn">نسخ المحتوى</button>
+      </div>
+    </div>
+    <button class="ghost" onclick="location.hash=''; location.reload();">+ ارفع ملف جديد</button>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBVqLK-zM4jpqgUsYUULTXmJswevtRbZZE",
+  authDomain: "linkbox-1f3f1.firebaseapp.com",
+  projectId: "linkbox-1f3f1",
+  storageBucket: "linkbox-1f3f1.firebasestorage.app",
+  messagingSenderId: "270043434972",
+  appId: "1:270043434972:web:2c15f53eab44d8fa8ec919"
+};
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const MAX_BYTES = 600 * 1024;
+
+const $ = id => document.getElementById(id);
+
+// ---------- crypto helpers ----------
+const te = new TextEncoder(), td = new TextDecoder();
+function b64encode(buf) {
+  const bytes = new Uint8Array(buf);
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+function b64decode(b64) {
+  const s = atob(b64);
+  const bytes = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) bytes[i] = s.charCodeAt(i);
+  return bytes;
+}
+function b64url(bytes) { return b64encode(bytes).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
+function fromB64url(s) { return b64decode(s.replace(/-/g,'+').replace(/_/g,'/')); }
+
+async function makeKey() {
+  return crypto.subtle.generateKey({name:'AES-GCM', length:256}, true, ['encrypt','decrypt']);
+}
+async function rawKey(key) { return new Uint8Array(await crypto.subtle.exportKey('raw', key)); }
+async function importKey(bytes) { return crypto.subtle.importKey('raw', bytes, 'AES-GCM', false, ['decrypt']); }
+async function wrapKey(key, password, salt) {
+  const base = await crypto.subtle.importKey('raw', te.encode(password), 'PBKDF2', false, ['deriveKey']);
+  const kek = await crypto.subtle.deriveKey({name:'PBKDF2', salt, iterations:150000, hash:'SHA-256'}, base, {name:'AES-GCM', length:256}, false, ['wrapKey','unwrapKey']);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const wrapped = await crypto.subtle.wrapKey('raw', key, kek, {name:'AES-GCM', iv});
+  return { wrapped: b64encode(wrapped), wrapIv: b64encode(iv), salt: b64encode(salt) };
+}
+async function unwrapKey(wrappedB64, wrapIvB64, saltB64, password) {
+  const base = await crypto.subtle.importKey('raw', te.encode(password), 'PBKDF2', false, ['deriveKey']);
+  const kek = await crypto.subtle.deriveKey({name:'PBKDF2', salt: b64decode(saltB64), iterations:150000, hash:'SHA-256'}, base, {name:'AES-GCM', length:256}, false, ['unwrapKey']);
+  return crypto.subtle.unwrapKey('raw', b64decode(wrappedB64), kek, {name:'AES-GCM', iv: b64decode(wrapIvB64)}, {name:'AES-GCM', length:256}, false, ['decrypt']);
+}
+async function encryptData(key, bytes) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({name:'AES-GCM', iv}, key, bytes);
+  return { data: b64encode(ct), iv: b64encode(iv) };
+}
+async function decryptData(key, dataB64, ivB64) {
+  const pt = await crypto.subtle.decrypt({name:'AES-GCM', iv: b64decode(ivB64)}, key, b64decode(dataB64));
+  return new Uint8Array(pt);
+}
+
+// ---------- upload ----------
+function setStatus(el, msg, cls) { el.textContent = msg; el.className = 'status ' + (cls||''); }
+
+$('uploadBtn').addEventListener('click', async () => {
+  const btn = $('uploadBtn'), st = $('uploadStatus');
+  btn.disabled = true;
+  try {
+    let bytes, name, mime;
+    const f = $('fileInput').files[0];
+    const text = $('textInput').value;
+    if (f) {
+      if (f.size > MAX_BYTES) throw new Error('الملف أكبر من 600 ك.ب');
+      bytes = new Uint8Array(await f.arrayBuffer());
+      name = f.name; mime = f.type || 'application/octet-stream';
+    } else if (text.trim()) {
+      bytes = te.encode(text);
+      if (bytes.length > MAX_BYTES) throw new Error('النص أكبر من 600 ك.ب');
+      name = $('nameInput').value.trim() || 'code.txt';
+      mime = 'text/plain';
+    } else {
+      throw new Error('اختار ملف أو الصق كود الأول');
+    }
+
+    setStatus(st, 'بيترفع...', '');
+    const key = await makeKey();
+    const enc = await encryptData(key, bytes);
+    const password = $('passInput').value;
+    const id = crypto.randomUUID().replace(/-/g,'').slice(0, 20);
+    const docData = {
+      name: name.slice(0, 190),
+      type: mime,
+      size: bytes.length,
+      iv: enc.iv,
+      data: enc.data,
+      created: Date.now()
+    };
+    let linkKey;
+    if (password) {
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const w = await wrapKey(key, password, salt);
+      docData.wkey = w.wrapped; docData.wrapIv = w.wrapIv; docData.salt = w.salt;
+      linkKey = 'p'; // password needed
+    } else {
+      linkKey = b64url(await rawKey(key));
+    }
+    await setDoc(doc(db, 'files', id), docData);
+
+    const link = location.origin + location.pathname + '#v=' + id + '.' + linkKey;
+    $('linkOut').value = link;
+    $('resultCard').style.display = 'block';
+    setStatus(st, 'اترفع بنجاح', 'ok');
+
+    // local history
+    try {
+      const h = JSON.parse(localStorage.getItem('linkbox_history') || '[]');
+      h.unshift({name, link, when: Date.now()});
+      localStorage.setItem('linkbox_history', JSON.stringify(h.slice(0, 30)));
+      renderHistory();
+    } catch(e) {}
+  } catch (e) {
+    setStatus($('uploadStatus'), e.message || 'حصل خطأ', 'err');
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+$('copyBtn').addEventListener('click', async () => {
+  await navigator.clipboard.writeText($('linkOut').value);
+  $('copyBtn').textContent = 'اتنسخ';
+  setTimeout(() => $('copyBtn').textContent = 'نسخ', 1500);
+});
+
+function renderHistory() {
+  let h = [];
+  try { h = JSON.parse(localStorage.getItem('linkbox_history') || '[]'); } catch(e) {}
+  const el = $('historyList');
+  if (!h.length) { el.innerHTML = '<span style="color:#484f58">لسه مفيش روابط</span>'; return; }
+  el.innerHTML = '';
+  for (const item of h) {
+    const div = document.createElement('div');
+    div.style.marginBottom = '6px';
+    const a = document.createElement('a');
+    a.href = item.link; a.textContent = item.name; a.style.color = '#58a6ff';
+    div.appendChild(a);
+    el.appendChild(div);
+  }
+}
+
+// ---------- viewer ----------
+let currentBytes = null, currentName = null, currentType = null;
+
+async function loadViewer(id, linkKey) {
+  $('uploadView').classList.add('hidden');
+  $('viewerView').classList.remove('hidden');
+  const st = $('viewStatus');
+  setStatus(st, 'بيجيب الملف...', '');
+  let snap;
+  try {
+    snap = await getDoc(doc(db, 'files', id));
+  } catch(e) {
+    setStatus(st, 'مش قادر يوصل للملف: ' + e.message, 'err');
+    return;
+  }
+  if (!snap.exists()) { setStatus(st, 'الملف ده مش موجود', 'err'); return; }
+  const d = snap.data();
+  currentName = d.name; currentType = d.type;
+  $('fileMeta').textContent = d.name + ' · ' + (d.size/1024).toFixed(1) + ' KB · ' + new Date(d.created).toLocaleString();
+
+  if (d.wkey) {
+    // password protected
+    $('passPrompt').classList.remove('hidden');
+    setStatus(st, '', '');
+    $('unlockBtn').onclick = async () => {
+      try {
+        setStatus(st, 'بيفك التشفير...', '');
+        const key = await unwrapKey(d.wkey, d.wrapIv, d.salt, $('viewPass').value);
+        await showFile(key, d);
+      } catch(e) {
+        setStatus(st, 'كلمة السر غلط', 'err');
+      }
+    };
+  } else {
+    try {
+      const key = await importKey(fromB64url(linkKey));
+      await showFile(key, d);
+    } catch(e) {
+      setStatus(st, 'الرابط ناقص أو مفتاح التشفير مش صح', 'err');
+    }
+  }
+}
+
+async function showFile(key, d) {
+  currentBytes = await decryptData(key, d.data, d.iv);
+  $('passPrompt').classList.add('hidden');
+  setStatus($('viewStatus'), 'اتفك التشفير', 'ok');
+  if (currentType.startsWith('text/') || currentType === 'application/json' || /\.(lua|js|ts|py|html|css|json|txt|md|xml|sh|java|kt|cpp|c|h)$/i.test(currentName)) {
+    const pre = $('fileText');
+    pre.textContent = td.decode(currentBytes);
+    pre.classList.remove('hidden');
+  }
+  $('fileActions').classList.remove('hidden');
+}
+
+$('downloadBtn').addEventListener('click', () => {
+  const blob = new Blob([currentBytes], {type: currentType});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = currentName;
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+$('copyTextBtn').addEventListener('click', async () => {
+  await navigator.clipboard.writeText(td.decode(currentBytes));
+  $('copyTextBtn').textContent = 'اتنسخ';
+  setTimeout(() => $('copyTextBtn').textContent = 'نسخ المحتوى', 1500);
+});
+
+// ---------- router ----------
+const m = location.hash.match(/^#v=([A-Za-z0-9]+)\.([A-Za-z0-9_\-]+)$/);
+if (m) {
+  loadViewer(m[1], m[2]);
+} else {
+  renderHistory();
+}
+</script>
+</body>
+</html>
