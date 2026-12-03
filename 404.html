@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LinkBox</title>
+<title>Kode</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,500;0,700;0,800;1,400&display=swap" rel="stylesheet">
@@ -22,7 +22,7 @@
   <nav>
     <a class="logo" href="/linkbox/">
       <span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6l-5 6 5 6M16 6l5 6-5 6"/></svg></span>
-      LinkBox
+      Kode
     </a>
     <div class="links"><a href="/linkbox/">+ new paste</a></div>
   </nav>
@@ -67,7 +67,7 @@
       </div>
     </div>
   </div>
-  <footer id="viewFooter">LinkBox · public code sharing · <a href="/linkbox/">create your own</a></footer>
+  <footer id="viewFooter">Kode · public code sharing · <a href="/linkbox/">create your own</a></footer>
 </div>
 
 <div class="modal-bg hidden" id="reportModal">
@@ -110,7 +110,7 @@ async function load(id, raw) {
   if (!snap || !snap.exists()) {
     $('loadingState').classList.add('hidden');
     $('notFound').classList.remove('hidden');
-    document.title = 'not found · LinkBox';
+    document.title = 'not found · Kode';
     return;
   }
   const p = snap.data();
@@ -127,7 +127,7 @@ async function load(id, raw) {
   }
 
   // view mode
-  document.title = (p.name || 'paste') + ' · LinkBox';
+  document.title = (p.name || 'paste') + ' · Kode';
   $('fname').textContent = p.name || 'untitled';
   $('langBadge').textContent = p.language || 'plaintext';
   $('metaLine').textContent = fmtSize(p.size || 0) + ' · ' + fmtDate(p.created || Date.now());
