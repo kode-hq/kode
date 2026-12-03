@@ -65,6 +65,24 @@ export async function decryptText(content, crypt, pw) {
   return new TextDecoder().decode(pt);
 }
 
+// ---- compression (gzip via CompressionStream, base64). comp:'gz' marks a compressed paste; old pastes have no comp. ----
+async function pipeBytes(bytes, stream) {
+  const out = new Blob([bytes]).stream().pipeThrough(stream);
+  return new Uint8Array(await new Response(out).arrayBuffer());
+}
+export async function packText(text) {
+  if (typeof CompressionStream === 'undefined') return { content: text, comp: 'none' };
+  try {
+    const z = b64e(await pipeBytes(new TextEncoder().encode(text), new CompressionStream('gzip')));
+    if (z.length < text.length) return { content: z, comp: 'gz' };
+  } catch (e) { console.error(e); }
+  return { content: text, comp: 'none' };
+}
+export async function unpackText(content, comp) {
+  if (comp !== 'gz') return content;
+  return new TextDecoder().decode(await pipeBytes(b64d(content), new DecompressionStream('gzip')));
+}
+
 const ID_ALPHABET = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789';
 export function newId(len = 8) {
   const r = crypto.getRandomValues(new Uint8Array(len));

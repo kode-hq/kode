@@ -141,7 +141,7 @@
 </div>
 
 <script type="module">
-import { db, auth, whenAuth, currentUser, doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, newId, viewUrl, rawUrl, fmtDate, fmtLeft, EXPIRY, encryptText, decryptText, LANGS, langFromName, copyText, BASE, initAds } from './common.js';
+import { db, auth, whenAuth, currentUser, doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, newId, viewUrl, rawUrl, fmtDate, fmtLeft, EXPIRY, encryptText, decryptText, packText, unpackText, LANGS, langFromName, copyText, BASE, initAds } from './common.js';
 
 const $ = id => document.getElementById(id);
 const codeInput = $('codeInput'), gutter = $('gutter'), langSelect = $('langSelect');
@@ -217,10 +217,12 @@ $('saveBtn').addEventListener('click', async () => {
     if (editId) {
       const user = await currentUser();
       const fields = { name: name || 'untitled', language: lang, size, edited: Date.now() };
+      const pk = await packText(content);
+      fields.comp = pk.comp;
       if (editEnc) {
-        const e = await encryptText(content, editPw);
+        const e = await encryptText(pk.content, editPw);
         fields.content = e.content; fields.crypt = e.crypt;
-      } else fields.content = content;
+      } else fields.content = pk.content;
       if (!user) throw new Error('not the owner');
       await updateDoc(doc(db, 'pastes', editId), fields);
       showResult(editId, editEnc);
@@ -235,10 +237,11 @@ $('saveBtn').addEventListener('click', async () => {
     const ttl = EXPIRY[$('expSelect').value] || 0;
     const expires = ttl ? Date.now() + ttl : 0;
     const id = newId(8);
-    const data = { content, language: lang, name: name || 'untitled', ownerUid: user.uid, created: Date.now(), size, expires, views: 0 };
+    const pk = await packText(content);
+    const data = { content: pk.content, comp: pk.comp, language: lang, name: name || 'untitled', ownerUid: user.uid, created: Date.now(), size, expires, views: 0 };
     if (pw) {
       if (size > 600000) throw new Error('password pastes are limited to about 600 KB');
-      const e = await encryptText(content, pw);
+      const e = await encryptText(pk.content, pw);
       data.content = e.content; data.crypt = e.crypt; data.enc = true;
     }
     await setDoc(doc(db, 'pastes', id), data);
@@ -276,12 +279,12 @@ async function startEdit() {
       editEnc = true;
       $('unlockCard').classList.remove('hidden');
       const go = async () => {
-        try { const t = await decryptText(p.content, p.crypt, $('unlockPw').value); editPw = $('unlockPw').value; $('unlockCard').classList.add('hidden'); open(t); }
+        try { const t = await unpackText(await decryptText(p.content, p.crypt, $('unlockPw').value), p.comp); editPw = $('unlockPw').value; $('unlockCard').classList.add('hidden'); open(t); }
         catch (e) { $('unlockStatus').textContent = 'Wrong password'; $('unlockStatus').className = 'status err'; }
       };
       $('unlockBtn').addEventListener('click', go);
       $('unlockPw').addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
-    } else open(p.content);
+    } else open(await unpackText(p.content, p.comp));
   } catch (e) { console.error(e); setStatus('Could not load the paste.', 'err'); }
 }
 

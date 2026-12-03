@@ -109,7 +109,7 @@
 </div>
 
 <script type="module">
-import { db, doc, getDoc, updateDoc, increment, addDoc, collection, currentUser, decryptText, escapeHtml, fmtDate, fmtSize, fmtLeft, rawUrl, copyText, initAds } from '/kode/common.js';
+import { db, doc, getDoc, updateDoc, increment, addDoc, collection, currentUser, decryptText, unpackText, escapeHtml, fmtDate, fmtSize, fmtLeft, rawUrl, copyText, initAds } from '/kode/common.js';
 
 const $ = id => document.getElementById(id);
 
@@ -148,7 +148,7 @@ async function load(id, raw) {
     document.querySelector('.glow').classList.add('hidden');
     const pre = $('rawPre');
     pre.classList.remove('hidden');
-    pre.textContent = p.enc ? 'This paste is password protected. Open the view page to unlock it.' : p.content;
+    pre.textContent = p.enc ? 'This paste is password protected. Open the view page to unlock it.' : await unpackText(p.content, p.comp);
     document.title = (p.name || 'paste') + ' · raw';
     return;
   }
@@ -171,7 +171,7 @@ async function load(id, raw) {
     const go = async () => {
       $('lockStatus').textContent = 'Unlocking…'; $('lockStatus').className = 'status';
       try {
-        const text = await decryptText(p.content, p.crypt, $('lockPw').value);
+        const text = await unpackText(await decryptText(p.content, p.crypt, $('lockPw').value), p.comp);
         $('lockBox').classList.add('hidden');
         render(id, { ...p, content: text }, views);
       } catch (e) { $('lockStatus').textContent = 'Wrong password'; $('lockStatus').className = 'status err'; }
@@ -181,7 +181,7 @@ async function load(id, raw) {
     $('lockPw').focus();
     return;
   }
-  render(id, p, views);
+  render(id, { ...p, content: await unpackText(p.content, p.comp) }, views);
 }
 
 function render(id, p, views) {
