@@ -165,7 +165,6 @@ export function initAds() {
 
 // ---- PWA: register the app-shell service worker ----
 if ('serviceWorker' in navigator) {
-  const bootSW = () => navigator.serviceWorker.register(BASE + '/sw.js', { scope: BASE + '/' }).catch(() => {});
-  // module bodies can finish after the load event (the Firebase imports are slow), so check the state too
-  if (document.readyState === 'complete') bootSW(); else window.addEventListener('load', bootSW);
+  // register right away: waiting for 'load' is unreliable because the Firebase imports can finish after it
+  navigator.serviceWorker.register(BASE + '/sw.js', { scope: BASE + '/' }).catch(() => {});
 }
