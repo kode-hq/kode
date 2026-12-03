@@ -12,7 +12,7 @@ const firebaseConfig = {
 };
 
 // True raw endpoint (Apps Script web app returning text/plain). Set after deploy.
-export const RAW_API = "";
+export const RAW_API = "https://script.google.com/macros/s/AKfycbwpnvJgX49hiF4bC7aLW0Z0aEbxhr7pFAvyMfiO0TsLmXuA3xPGyD-VOyj75TBhN7yp/exec";
 
 export const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
