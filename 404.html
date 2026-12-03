@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LinkBox</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,500;0,700;0,800;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github-dark.min.css">
+<link rel="stylesheet" href="/linkbox/style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%237c6cff'/%3E%3Cpath d='M13 11l-5 5 5 5M19 11l5 5-5 5' stroke='%2307090d' stroke-width='2.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js"></script>
+</head>
+<body>
+<div class="glow"></div>
+
+<!-- raw mode root (replaces everything when active) -->
+<pre class="rawpre hidden" id="rawPre"></pre>
+
+<div class="wrap" id="viewWrap">
+  <nav>
+    <a class="logo" href="/linkbox/">
+      <span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6l-5 6 5 6M16 6l5 6-5 6"/></svg></span>
+      LinkBox
+    </a>
+    <div class="links"><a href="/linkbox/">+ new paste</a></div>
+  </nav>
+
+  <div class="card" style="margin-top:34px">
+    <div id="loadingState" style="color:var(--muted);font-size:13px;padding:20px 0;text-align:center">Loading paste…</div>
+
+    <div id="notFound" class="hidden" style="text-align:center;padding:26px 0">
+      <div style="font-size:30px;font-weight:800;margin-bottom:8px">404</div>
+      <div style="color:var(--muted);font-size:13px;margin-bottom:18px">This paste doesn't exist or was deleted.</div>
+      <a class="btn btn-primary" href="/linkbox/">Create a new paste</a>
+    </div>
+
+    <div id="pasteView" class="hidden">
+      <div class="vhead">
+        <div>
+          <div class="fname" id="fname"></div>
+          <div class="meta"><span class="lang-badge" id="langBadge"></span><span id="metaLine"></span></div>
+        </div>
+        <div class="vbtns">
+          <button class="btn btn-ghost" id="copyBtn" title="Copy content">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 012-2h10"/></svg>
+            Copy
+          </button>
+          <a class="btn btn-ghost" id="rawBtn" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6l-5 6 5 6M16 6l5 6-5 6"/></svg>
+            Raw
+          </a>
+          <button class="btn btn-ghost" id="dlBtn" title="Download file">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16"/></svg>
+            Download
+          </button>
+          <button class="btn btn-ghost btn-danger" id="reportBtn" title="Report this paste">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V4s1.5-1.5 5-1.5 4 2 7 2 4-1.5 4-1.5v11s-1.5 1.5-4 1.5-3.5-2-7-2-5 1.5-5 1.5"/></svg>
+            Report
+          </button>
+        </div>
+      </div>
+      <div class="codebox">
+        <div class="gutter" id="vgutter"></div>
+        <pre><code id="codeEl"></code></pre>
+      </div>
+    </div>
+  </div>
+  <footer id="viewFooter">LinkBox · public code sharing · <a href="/linkbox/">create your own</a></footer>
+</div>
+
+<div class="modal-bg hidden" id="reportModal">
+  <div class="modal">
+    <h3>Report this paste</h3>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:10px">Tell us what's wrong with it (spam, abuse, malware, stolen content…).</div>
+    <textarea id="reportReason" maxlength="500" placeholder="reason"></textarea>
+    <div class="row">
+      <button class="btn btn-ghost" id="reportCancel">Cancel</button>
+      <button class="btn btn-primary" id="reportSend">Send report</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { db, doc, getDoc, addDoc, collection, escapeHtml, fmtDate, fmtSize, rawUrl, copyText } from '/linkbox/common.js';
+
+const $ = id => document.getElementById(id);
+
+// Parse /linkbox/s/<id> or /linkbox/s/<id>/raw (also supports ?id= fallback)
+let pasteId = null, rawMode = false;
+const m = location.pathname.replace(/\/+$/, '').match(/\/s\/([A-Za-z0-9]{4,32})(\/raw)?$/);
+if (m) { pasteId = m[1]; rawMode = !!m[2]; }
+if (!pasteId) {
+  const q = new URLSearchParams(location.search).get('id');
+  if (q) { pasteId = q; rawMode = new URLSearchParams(location.search).get('raw') === '1'; }
+}
+
+if (!pasteId) {
+  location.replace('/linkbox/');
+} else {
+  load(pasteId, rawMode);
+}
+
+async function load(id, raw) {
+  let snap;
+  try {
+    snap = await getDoc(doc(db, 'pastes', id));
+  } catch (e) { console.error(e); snap = null; }
+  if (!snap || !snap.exists()) {
+    $('loadingState').classList.add('hidden');
+    $('notFound').classList.remove('hidden');
+    document.title = 'not found · LinkBox';
+    return;
+  }
+  const p = snap.data();
+
+  if (raw) {
+    // raw mode: strip chrome, show exact text
+    $('viewWrap').classList.add('hidden');
+    document.querySelector('.glow').classList.add('hidden');
+    const pre = $('rawPre');
+    pre.classList.remove('hidden');
+    pre.textContent = p.content;
+    document.title = (p.name || 'paste') + ' · raw';
+    return;
+  }
+
+  // view mode
+  document.title = (p.name || 'paste') + ' · LinkBox';
+  $('fname').textContent = p.name || 'untitled';
+  $('langBadge').textContent = p.language || 'plaintext';
+  $('metaLine').textContent = fmtSize(p.size || 0) + ' · ' + fmtDate(p.created || Date.now());
+  $('rawBtn').href = rawUrl(id);
+
+  const codeEl = $('codeEl');
+  const lang = (p.language || 'plaintext');
+  if (window.hljs && lang !== 'plaintext' && hljs.getLanguage(lang)) {
+    try { codeEl.innerHTML = hljs.highlight(p.content, { language: lang, ignoreIllegals: true }).value; }
+    catch (e) { codeEl.textContent = p.content; }
+  } else {
+    codeEl.textContent = p.content;
+  }
+  codeEl.className = 'hljs language-' + lang;
+
+  const lines = p.content.split('\n').length;
+  let g = '';
+  for (let i = 1; i <= lines; i++) g += i + '\n';
+  $('vgutter').textContent = g;
+
+  $('loadingState').classList.add('hidden');
+  $('pasteView').classList.remove('hidden');
+
+  $('copyBtn').addEventListener('click', e => copyText(p.content, e.currentTarget));
+  $('dlBtn').addEventListener('click', () => {
+    const blob = new Blob([p.content], { type: 'text/plain;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = p.name || 'paste.txt';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  });
+
+  // report
+  $('reportBtn').addEventListener('click', () => $('reportModal').classList.remove('hidden'));
+  $('reportCancel').addEventListener('click', () => $('reportModal').classList.add('hidden'));
+  $('reportSend').addEventListener('click', async () => {
+    const reason = $('reportReason').value.trim();
+    $('reportSend').disabled = true;
+    try {
+      await addDoc(collection(db, 'pastes', id, 'reports'), { reason: reason.slice(0, 500), created: Date.now() });
+      $('reportModal').classList.add('hidden');
+      $('reportBtn').innerHTML = 'Reported ✓';
+      $('reportBtn').disabled = true;
+    } catch (e) {
+      $('reportSend').disabled = false;
+      alert('Could not send the report. Try again later.');
+    }
+  });
+}
+</script>
+</body>
+</html>
