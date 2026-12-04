@@ -118,7 +118,8 @@ export const SITE_ORIGIN = location.origin;
 export const BASE = location.pathname.startsWith('/kode') ? '/kode' : '';
 export const viewUrl = id => `${location.origin}${BASE}/?s=${id}`;   // real file path, so Pages answers 200 and link previews work
 export const legacyViewUrl = id => `${location.origin}${BASE}/s/${id}`;
-export const rawUrl = id => RAW_API ? `${RAW_API}?id=${id}` : `${location.origin}${BASE}/s/${id}/raw`;
+// Raw links must use the text/plain endpoint, never an HTML Pages fallback.
+export const rawUrl = id => `${RAW_API}?id=${encodeURIComponent(id)}`;
 
 export function escapeHtml(s) {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
