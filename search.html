@@ -43,7 +43,7 @@
 </div>
 
 <script type="module">
-import { RAW_API } from './common.js';
+import { RAW_API, auth, whenAuth } from './common.js';
 const $ = id => document.getElementById(id);
 const st = $('st'), qEl = $('q'), list = $('resList'), card = $('resCard');
 
@@ -54,11 +54,13 @@ async function run() {
   if (!q) return;
   $('go').disabled = true; setSt('Searching…'); card.classList.add('hidden');
   try {
+    await whenAuth();
+    const idToken = await auth.currentUser.getIdToken();
     const r = await fetch(RAW_API, {
       method: 'POST',
       // text/plain keeps the browser from sending a CORS preflight, which Apps Script cannot answer
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action: 'search', q })
+      body: JSON.stringify({ action: 'search', q, idToken })
     });
     const d = await r.json();
     if (d.error) {
