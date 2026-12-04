@@ -160,6 +160,8 @@ function notFound() {
 }
 
 async function load(id, raw) {
+  // Old browser bookmarks go to the real text response. Pages itself cannot set raw headers.
+  if (raw) { location.replace(rawUrl(id)); return; }
   let snap;
   try {
     await currentUser();   // wait for the saved sign-in so private pastes open for their owner
