@@ -50,6 +50,12 @@
     <h2 style="margin-bottom:8px">Admin sign in</h2>
     <div style="color:var(--muted);font-size:13px;margin-bottom:18px">Only the site owner's Google account can open this panel.</div>
     <button class="btn btn-primary" id="inBtn">Sign in with Google</button>
+    <div style="color:var(--muted);font-size:12px;margin:18px 0 10px">أو سجّل الدخول بالإيميل وكلمة المرور</div>
+    <form id="pwForm" style="display:flex;flex-direction:column;gap:8px;max-width:320px;margin:0 auto;text-align:left" autocomplete="on">
+      <input id="pwEmail" type="email" name="email" placeholder="الإيميل" autocomplete="username" required>
+      <input id="pwPass" type="password" name="password" placeholder="كلمة المرور" autocomplete="current-password" required>
+      <button class="btn btn-primary" type="submit" id="pwBtn">تسجيل الدخول</button>
+    </form>
     <div class="status" id="sMsg" style="margin-top:12px"></div>
   </div>
 
@@ -78,7 +84,7 @@
 
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import { getAuth, GoogleAuthProvider, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { getAuth, GoogleAuthProvider, signInWithEmailAndPassword, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { getFirestore, collection, collectionGroup, query, orderBy, limit, getDocs, deleteDoc, doc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { firebaseConfig, RAW_API, unpackText } from './common.js';
 
@@ -96,6 +102,13 @@ $('inBtn').onclick = async () => {
   $('sMsg').textContent = 'Taking you to Google…'; $('sMsg').className = 'status';
   try { await signInWithRedirect(auth, new GoogleAuthProvider()); }
   catch (e) { $('sMsg').textContent = 'Sign in failed: ' + (e.code || e.message); $('sMsg').className = 'status err'; }
+};
+$('pwForm').onsubmit = async e => {
+  e.preventDefault();
+  $('pwBtn').disabled = true; $('sMsg').textContent = '...'; $('sMsg').className = 'status';
+  try { await signInWithEmailAndPassword(auth, $('pwEmail').value.trim(), $('pwPass').value); $('pwPass').value = ''; $('sMsg').textContent = ''; }
+  catch (err) { $('sMsg').textContent = 'تعذر تسجيل الدخول: ' + ((err.code || '').replace('auth/', '') || err.message); $('sMsg').className = 'status err'; }
+  $('pwBtn').disabled = false;
 };
 // redirect based sign-in: the popup handoff between github.io and firebaseapp.com is unreliable
 getRedirectResult(auth).catch(e => {
