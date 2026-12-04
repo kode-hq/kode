@@ -120,7 +120,7 @@ export const viewUrl = id => `${location.origin}${BASE}/?s=${id}`;   // real fil
 export const legacyViewUrl = id => `${location.origin}${BASE}/s/${id}`;
 // Raw links must use the text/plain endpoint, never an HTML Pages fallback.
 // Read-only plain-text endpoint (Cloudflare Worker, no redirect). Fails closed for private, encrypted, expired and missing pastes.
-export const RAW_READ = "https://kode-raw.karimhassan-books.workers.dev";
+export const RAW_READ = "https://kode-raw.kodeai.workers.dev";
 export const rawUrl = id => `${RAW_READ}/${encodeURIComponent(id)}`;
 
 export function escapeHtml(s) {
