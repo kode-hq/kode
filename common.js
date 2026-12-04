@@ -119,7 +119,9 @@ export const BASE = location.pathname.startsWith('/kode') ? '/kode' : '';
 export const viewUrl = id => `${location.origin}${BASE}/?s=${id}`;   // real file path, so Pages answers 200 and link previews work
 export const legacyViewUrl = id => `${location.origin}${BASE}/s/${id}`;
 // Raw links must use the text/plain endpoint, never an HTML Pages fallback.
-export const rawUrl = id => `${RAW_API}?id=${encodeURIComponent(id)}`;
+// Read-only plain-text endpoint (Cloudflare Worker, no redirect). Fails closed for private, encrypted, expired and missing pastes.
+export const RAW_READ = "https://kode-raw.karimhassan-books.workers.dev";
+export const rawUrl = id => `${RAW_READ}/${encodeURIComponent(id)}`;
 
 export function escapeHtml(s) {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
