@@ -50,11 +50,11 @@
     <h2 style="margin-bottom:8px">Admin sign in</h2>
     <div style="color:var(--muted);font-size:13px;margin-bottom:18px">Only the site owner's Google account can open this panel.</div>
     <button class="btn btn-primary" id="inBtn">Sign in with Google</button>
-    <div style="color:var(--muted);font-size:12px;margin:18px 0 10px">أو سجّل الدخول بالإيميل وكلمة المرور</div>
+    <div style="color:var(--muted);font-size:12px;margin:18px 0 10px">Or sign in with email and password</div>
     <form id="pwForm" style="display:flex;flex-direction:column;gap:8px;max-width:320px;margin:0 auto;text-align:left" autocomplete="on">
-      <input id="pwEmail" type="email" name="email" placeholder="الإيميل" autocomplete="username" required>
-      <input id="pwPass" type="password" name="password" placeholder="كلمة المرور" autocomplete="current-password" required>
-      <button class="btn btn-primary" type="submit" id="pwBtn">تسجيل الدخول</button>
+      <input id="pwEmail" type="email" name="email" placeholder="Email" autocomplete="username" required>
+      <input id="pwPass" type="password" name="password" placeholder="Password" autocomplete="current-password" required>
+      <button class="btn btn-primary" type="submit" id="pwBtn">Sign in</button>
     </form>
     <div class="status" id="sMsg" style="margin-top:12px"></div>
   </div>
@@ -107,7 +107,7 @@ $('pwForm').onsubmit = async e => {
   e.preventDefault();
   $('pwBtn').disabled = true; $('sMsg').textContent = '...'; $('sMsg').className = 'status';
   try { await signInWithEmailAndPassword(auth, $('pwEmail').value.trim(), $('pwPass').value); $('pwPass').value = ''; $('sMsg').textContent = ''; }
-  catch (err) { $('sMsg').textContent = 'تعذر تسجيل الدخول: ' + ((err.code || '').replace('auth/', '') || err.message); $('sMsg').className = 'status err'; }
+  catch (err) { $('sMsg').textContent = 'Sign-in failed: ' + ((err.code || '').replace('auth/', '') || err.message); $('sMsg').className = 'status err'; }
   $('pwBtn').disabled = false;
 };
 // redirect based sign-in: the popup handoff between github.io and firebaseapp.com is unreliable
