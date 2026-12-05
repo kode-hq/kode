@@ -1,0 +1,54 @@
+<!doctype html><html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Kode | Waitlist</title>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
+<style>
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,"Noto Sans Arabic",sans-serif;background:radial-gradient(1200px 600px at 50% -10%,#1b2550 0%,#0b1020 55%);color:#e8ecf7;display:flex;align-items:center;justify-content:center;padding:20px;min-height:100svh}
+.card{width:100%;max-width:440px;background:#141b34;border:1px solid #26305a;border-radius:20px;padding:22px;box-shadow:0 18px 50px rgba(0,0,0,.45);text-align:left}
+.brand{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.brand svg{width:34px;height:34px;flex:0 0 34px}
+.brand b{font-size:20px;letter-spacing:.2px}
+.sub{font-size:13.5px;color:#9aa4cc;line-height:1.6;margin:0 0 16px}
+.steps{display:flex;gap:10px;margin:0 0 16px}
+.steps div{flex:1;font-size:12.5px;color:#8a94bd;padding-top:8px;border-top:3px solid #26305a}
+.steps div.on{color:#dfe6ff;border-top-color:#4f7cff}
+h1{font-size:18px;margin:0 0 8px}
+p{line-height:1.7}
+input{width:100%;padding:14px 16px;border-radius:12px;border:1px solid #2f3b6e;background:#0e1430;color:#e8ecf7;font-size:17px;text-align:left;direction:ltr}
+input::placeholder{color:#5d689a}
+input:focus{outline:none;border-color:#4f7cff;box-shadow:0 0 0 3px rgba(79,124,255,.28)}
+button,.btn{display:block;width:100%;margin-top:14px;padding:14px;border-radius:12px;border:0;background:#4f7cff;color:#fff;font-size:16px;font-weight:600;cursor:pointer;text-align:center;text-decoration:none}
+button:hover{background:#3f6bf0}
+.err{color:#ff8a8a;font-size:13.5px;margin-top:10px;min-height:18px}
+.big{font-size:44px;font-weight:800;color:#9db4ff;line-height:1.1}
+.box{background:#0e1430;border:1px dashed #33407a;border-radius:12px;padding:12px;word-break:break-all;direction:ltr;text-align:left;font-size:14px;margin-top:8px}
+.muted{font-size:13px;color:#8a94bd}
+</style></head><body><div class="card">
+<div class="brand"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="2" y="2" width="44" height="44" rx="12" fill="#4f7cff"/><path d="M15 14v20M15 24l10-10M15 24l10 10" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="34" cy="24" r="4" fill="#fff"/></svg><b>Kode</b></div>
+<p class="sub">Kode AI waitlist. Enter the phone number that has Telegram, and we will send a confirmation code to you on Telegram.</p>
+<div class="steps"><div id="s1" class="on">1. Your number</div><div id="s2">2. The code</div></div>
+<div id="v1"><p>Enter your phone number:</p><input id="phone" type="tel" inputmode="tel" placeholder="01012345678" autocomplete="tel">
+<div id="ts" style="margin-top:12px"></div><button id="go">Continue</button><div class="err" id="e1"></div></div>
+<div id="v2" hidden><p>1) Open the bot with the button, press Start, then "Send my number".<br>2) It sends you a code. Paste it here.</p>
+<a class="btn" id="botlink" target="_blank">Open the bot in Telegram</a>
+<input id="code" inputmode="numeric" maxlength="6" placeholder="------" style="margin-top:14px;text-align:center;letter-spacing:8px">
+<button id="ver">Confirm code</button><div class="err" id="e2"></div><div class="muted" id="st"></div></div>
+<div id="v3" hidden><p>You are in. Your place in the queue:</p><div class="big" id="pos">-</div><p class="muted" id="tot"></p>
+<p>Every person who joins with your link moves you up <b id="sk">10</b> places. Share the link:</p><div class="box" id="ref"></div>
+<button id="cp">Copy link</button><p class="muted" id="rf"></p><p class="muted">When your turn comes you get a Telegram message with your AI link.</p></div>
+</div><script>
+const API='https://kode-gate.kodeai.workers.dev';
+const $=id=>document.getElementById(id);const qs=new URLSearchParams(location.search);let sid=null,wid=null,poll=null;
+const step=n=>{['v1','v2','v3'].forEach((x,i)=>$(x).hidden=i!=n-1);['s1','s2'].forEach((x,i)=>{const el=$(x);if(el)el.className=i<Math.min(n,2)?'on':''})};
+const post=(u,b)=>fetch(u,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)}).then(async r=>({ok:r.ok,d:await r.json()}));
+function render(v){step(3);$('pos').textContent='#'+v.position;$('tot').textContent='of '+v.waiting+' waiting';$('sk').textContent=v.skip_per_invite;$('ref').textContent=v.ref_link;$('rf').textContent='Joined with your link: '+v.referrals;if(v.status!='waiting'){$('pos').textContent='It is your turn'}}
+window.onload=()=>{wid=turnstile.render('#ts',{sitekey:'0x4AAAAAAGF6EV-NeVGV4ErL',theme:'dark'});const t=localStorage.kt||qs.get('t');if(t)fetch(API+'/api/me?token='+t).then(r=>r.ok?r.json():null).then(v=>{if(v){render(v);setInterval(()=>fetch(API+'/api/me?token='+t).then(r=>r.json()).then(render),20000)}})};
+$('go').onclick=async()=>{$('e1').textContent='';const tk=turnstile.getResponse(wid);if(!tk){$('e1').textContent='Please complete the bot check first.';return}
+$('go').disabled=true;const r=await post(API+'/api/join/start',{phone:$('phone').value,ref:qs.get('ref')||'',turnstile:tk});$('go').disabled=false;
+if(!r.ok){$('e1').textContent=r.d.msg||'Something went wrong';turnstile.reset(wid);return}
+sid=r.d.sid;step(2);if(r.d.bot_link)$('botlink').href=r.d.bot_link;else{$('botlink').style.display='none';$('st').textContent='The bot is still warming up.'}
+poll=setInterval(()=>fetch(API+'/api/join/status?sid='+sid).then(r=>r.json()).then(s=>{$('st').textContent=s.code_sent?'Code sent on Telegram':(s.opened_bot?'Good. Send your number from the button in the bot.':'')}),3000)};
+$('ver').onclick=async()=>{$('e2').textContent='';const r=await post(API+'/api/join/verify',{sid,code:$('code').value});if(!r.ok){$('e2').textContent=r.d.msg||'Something went wrong';return}
+clearInterval(poll);localStorage.kt=r.d.token;render(r.d)};
+$('cp').onclick=()=>{navigator.clipboard.writeText($('ref').textContent);$('cp').textContent='Copied'};
+</script></body></html>
