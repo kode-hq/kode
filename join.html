@@ -51,4 +51,4 @@ poll=setInterval(()=>fetch(API+'/api/join/status?sid='+sid).then(r=>r.json()).th
 $('ver').onclick=async()=>{$('e2').textContent='';const r=await post(API+'/api/join/verify',{sid,code:$('code').value});if(!r.ok){$('e2').textContent=r.d.msg||'Something went wrong';return}
 clearInterval(poll);localStorage.kt=r.d.token;render(r.d)};
 $('cp').onclick=()=>{navigator.clipboard.writeText($('ref').textContent);$('cp').textContent='Copied'};
-</script></body></html>
+</script><script>try{navigator.sendBeacon('https://kode-panel.kodeai.workers.dev/h?r='+encodeURIComponent((document.referrer.split('/')[2]||'').slice(0,30))+'&s='+encodeURIComponent((new URLSearchParams(location.search).get('s')||'').slice(0,30)))}catch(e){}</script></body></html>
